@@ -1,6 +1,8 @@
 package ma.edu.ijtima3iyat.game.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,7 +24,7 @@ import ma.edu.ijtima3iyat.game.ui.*
 @Composable
 fun TrueFalseBlitzScreen(
     onExit: () -> Unit,
-    onFinished: (score: Int, correct: Int, xp: Int, coins: Int) -> Unit
+    onFinished: (score: Int, correct: Int, xp: Int, coins: Int, bestStreak: Int) -> Unit
 ) {
     var phase by remember { mutableStateOf("intro") }  // intro | play | result
     val statements by remember { mutableStateOf(QuestionBank.randomTrueFalse(12)) }
@@ -34,6 +36,7 @@ fun TrueFalseBlitzScreen(
     var confettiTrigger by remember { mutableIntStateOf(0) }
     var shakeFlag by remember { mutableStateOf(false) }
     var combo by remember { mutableIntStateOf(0) }
+    var bestCombo by remember { mutableIntStateOf(0) }
 
     if (phase == "intro") {
         Column(
@@ -70,7 +73,7 @@ fun TrueFalseBlitzScreen(
                 Text("النقاط: $score ⭐   صحيحة: $correct/12", color = Color(0xFFFFD54F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(30.dp))
                 Button(
-                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onFinished(score, correct, xpGain, xpGain / 2) },
+                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onFinished(score, correct, xpGain, xpGain / 2, bestCombo) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
                     modifier = Modifier.fillMaxWidth().height(54.dp)
                 ) { Text("💾 احتسب النتائج والرجوع") }
@@ -99,7 +102,7 @@ fun TrueFalseBlitzScreen(
     }
 
     Box(Modifier.fillMaxSize().animatedGameBackground()) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("🚀 ${index + 1}/12", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
@@ -122,6 +125,7 @@ fun TrueFalseBlitzScreen(
                         if (q.correctIndex == 0) {  // صحيح
                             score += 10 + (timeLeft * 2)
                             correct++; combo++
+                            bestCombo = maxOf(bestCombo, combo)
                             SoundManager.play(SoundManager.Sfx.CORRECT)
                             confettiTrigger++
                         } else {
@@ -140,6 +144,7 @@ fun TrueFalseBlitzScreen(
                         if (q.correctIndex == 1) {  // خطأ
                             score += 10 + (timeLeft * 2)
                             correct++; combo++
+                            bestCombo = maxOf(bestCombo, combo)
                             SoundManager.play(SoundManager.Sfx.CORRECT)
                             confettiTrigger++
                         } else {
@@ -160,9 +165,9 @@ fun TrueFalseBlitzScreen(
                     Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             when {
-                                answered == -1 -> "⏰ لم تجب في الوقت!"
+                                answered == -1 -> "⏰ انتهى الوقت! الجواب: ${if (q.correctIndex == 0) "صحيح" else "خطأ"}"
                                 ok -> "✅ ممتاز! +${10 + timeLeft * 2}⭐"
-                                else -> "❌ ليس صواباً"
+                                else -> "❌ ليس صواباً. الصحيح: ${if (q.correctIndex == 0) "صحيح" else "خطأ"}"
                             },
                             color = if (ok) Color(0xFF81C784) else Color(0xFFEF9A9A),
                             fontWeight = FontWeight.Bold, fontSize = 16.sp

@@ -1,6 +1,8 @@
 package ma.edu.ijtima3iyat.game.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,7 +24,7 @@ import ma.edu.ijtima3iyat.game.ui.*
 @Composable
 fun QuickQuizScreen(
     onExit: () -> Unit,
-    onFinished: (score: Int, xp: Int, coins: Int) -> Unit
+    onFinished: (score: Int, xp: Int, coins: Int, bestStreak: Int) -> Unit
 ) {
     var phase by remember { mutableStateOf("setup") }   // setup | play | result
     var componentSel by remember { mutableStateOf<Component?>(null) }
@@ -35,6 +37,7 @@ fun QuickQuizScreen(
     var confettiTrigger by remember { mutableIntStateOf(0) }
     var shakeFlag by remember { mutableStateOf(false) }
     var streak by remember { mutableIntStateOf(0) }
+    var bestStreak by remember { mutableIntStateOf(0) }
 
     if (phase == "setup") {
         Column(
@@ -95,7 +98,7 @@ fun QuickQuizScreen(
                 Button(
                     onClick = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
-                        onFinished(score, xpGain, coinsGain)
+                        onFinished(score, xpGain, coinsGain, bestStreak)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
                     modifier = Modifier.fillMaxWidth().height(54.dp)
@@ -125,7 +128,10 @@ fun QuickQuizScreen(
     }
 
     Box(Modifier.fillMaxSize().animatedGameBackground()) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("⚡ ${qIndex + 1}/15", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
@@ -158,6 +164,7 @@ fun QuickQuizScreen(
                             score += q.difficulty.xp + bonus
                             correctCount++
                             streak++
+                            bestStreak = maxOf(bestStreak, streak)
                             SoundManager.play(SoundManager.Sfx.CORRECT)
                             confettiTrigger++
                         } else {
@@ -181,7 +188,11 @@ fun QuickQuizScreen(
                     Column(Modifier.padding(12.dp)) {
                         val ok = selected == q.correctIndex
                         Text(
-                            if (selected == -2) "⏰ انتهى الوقت!" else if (ok) "✅ صحيح! +${q.difficulty.xp}⭐" else "❌ خطأ",
+                            when {
+                                selected == -2 -> "⏰ انتهى الوقت! الصحيح: ${q.choices[q.correctIndex]}"
+                                ok -> "✅ صحيح! +${q.difficulty.xp}⭐"
+                                else -> "❌ خطأ. الصحيح: ${q.choices[q.correctIndex]}"
+                            },
                             color = if (ok) Color(0xFF81C784) else Color(0xFFEF9A9A),
                             fontWeight = FontWeight.Bold
                         )

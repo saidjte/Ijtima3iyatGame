@@ -35,13 +35,20 @@ fun Ijtima3iyatApp() {
     var screen by remember { mutableStateOf("splash") }
     // splash | home | adventure | quick | blitz | duel | match
 
-    if (screen == "splash") {
-        SplashScreen(onDone = { screen = "home" })
-        return
+    // زر الرجوع يخرج للقائمة الرئيسية بدل إغلاق التطبيق
+    androidx.activity.compose.BackHandler(enabled = screen != "splash") {
+        if (screen != "home") {
+            SoundManager.play(SoundManager.Sfx.WHOOSH)
+            screen = "home"
+        } else {
+            (context as? MainActivity)?.finish()
+        }
     }
 
-    if (screen == "home") {
-        HomeScreen(
+    when (screen) {
+        "splash" -> SplashScreen(onDone = { screen = "home" })
+
+        "home" -> HomeScreen(
             player = player,
             onPlayAdventure = { screen = "adventure" },
             onPlayQuick = { screen = "quick" },
@@ -49,59 +56,50 @@ fun Ijtima3iyatApp() {
             onPlayDuel = { screen = "duel" },
             onPlayMatch = { screen = "match" }
         )
-        return
-    }
 
-    if (screen == "adventure") {
-        AdventureScreen(
+        "adventure" -> AdventureScreen(
             player = player,
             onExit = { screen = "home" },
-            onFinishedStage = { stage, xp, coins ->
+            onFinishedStage = { stage, xp, coins, streak ->
                 player = player.copy(
                     xp = player.xp + xp,
                     coins = player.coins + coins,
-                    adventureStage = maxOf(player.adventureStage, stage + 1)
+                    adventureStage = maxOf(player.adventureStage, stage + 1),
+                    streak = maxOf(player.streak, streak)
                 )
                 GameRepository.save(context, player)
             }
         )
-        return
-    }
 
-    if (screen == "quick") {
-        QuickQuizScreen(
+        "quick" -> QuickQuizScreen(
             onExit = { screen = "home" },
-            onFinished = { score, xp, coins ->
+            onFinished = { score, xp, coins, streak ->
                 player = player.copy(
                     xp = player.xp + xp,
                     coins = player.coins + coins,
-                    bestQuickScore = maxOf(player.bestQuickScore, score)
+                    bestQuickScore = maxOf(player.bestQuickScore, score),
+                    streak = maxOf(player.streak, streak)
                 )
                 GameRepository.save(context, player)
                 screen = "home"
             }
         )
-        return
-    }
 
-    if (screen == "blitz") {
-        TrueFalseBlitzScreen(
+        "blitz" -> TrueFalseBlitzScreen(
             onExit = { screen = "home" },
-            onFinished = { score, correct, xp, coins ->
+            onFinished = { score, correct, xp, coins, streak ->
                 player = player.copy(
                     xp = player.xp + xp,
                     coins = player.coins + coins,
-                    bestBlitzScore = maxOf(player.bestBlitzScore, score)
+                    bestBlitzScore = maxOf(player.bestBlitzScore, score),
+                    streak = maxOf(player.streak, streak)
                 )
                 GameRepository.save(context, player)
                 screen = "home"
             }
         )
-        return
-    }
 
-    if (screen == "duel") {
-        DuelScreen(
+        "duel" -> DuelScreen(
             onExit = { screen = "home" },
             onFinished = { winner ->
                 player = player.copy(
@@ -110,11 +108,8 @@ fun Ijtima3iyatApp() {
                 GameRepository.save(context, player)
             }
         )
-        return
-    }
 
-    if (screen == "match") {
-        MatchTermsScreen(
+        "match" -> MatchTermsScreen(
             onExit = { screen = "home" },
             onFinished = { matched, attempts, xp, coins ->
                 player = player.copy(
@@ -126,6 +121,5 @@ fun Ijtima3iyatApp() {
                 screen = "home"
             }
         )
-        return
     }
 }

@@ -114,27 +114,58 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
     val q = questions.getOrNull(index)
     if (q == null) { phase = "result"; return }
 
-    LaunchedEffect(index) {
-        timeLeft = 15
-        while (timeLeft > 0 && selected == -1) {
-            delay(1000)
-            timeLeft--
-            if (timeLeft in 1..5) SoundManager.play(SoundManager.Sfx.TICK)
-        }
-        if (timeLeft == 0 && selected == -1) {
-            selected = -2
-            shakeFlag = true
-            SoundManager.play(SoundManager.Sfx.WRONG)
-        }
-    }
-
-    // إعلان تبديل الدور بين اللاعبين
+    // بانر تبديل الدور: يحجب السؤال حتى لا يراه الخصم قبل دوره
     var showTurnBanner by remember { mutableStateOf(true) }
     LaunchedEffect(index) {
         showTurnBanner = true
         SoundManager.play(SoundManager.Sfx.TURN)
-        delay(1500)
+        delay(1600)
         showTurnBanner = false
+    }
+    // مؤقت السؤال يبدأ بعد اختفاء البانر
+    LaunchedEffect(showTurnBanner, index) {
+        if (!showTurnBanner) {
+            timeLeft = 15
+            while (timeLeft > 0 && selected == -1) {
+                delay(1000)
+                timeLeft--
+                if (timeLeft in 1..5) SoundManager.play(SoundManager.Sfx.TICK)
+            }
+            if (timeLeft == 0 && selected == -1) {
+                selected = -2
+                shakeFlag = true
+                SoundManager.play(SoundManager.Sfx.WRONG)
+            }
+        }
+    }
+    if (phase == "play" && showTurnBanner) {
+        Box(Modifier.fillMaxSize().animatedGameBackground()) {
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(if (currentPlayer == 1) "🔴" else "🔵", fontSize = 70.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "سؤال ${index + 1} من 10",
+                    color = Color(0xFF9FA8DA), fontSize = 16.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "دور اللاعب $currentPlayer",
+                    color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "أمرِر الجهاز للاعب $currentPlayer${if (currentPlayer == 1) " 🔴" else " 🔵"}",
+                    color = playerColor, fontSize = 18.sp, textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(30.dp))
+                CircularProgressIndicator(color = Color(0xFF00BFA5))
+            }
+        }
+        return
     }
 
     Box(Modifier.fillMaxSize().animatedGameBackground()) {
@@ -211,7 +242,11 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                     Column(Modifier.padding(12.dp)) {
                         val ok = selected == q.correctIndex
                         Text(
-                            if (selected == -2) "⏰ انتهى الوقت!" else if (ok) "✅ نقطة للاعب $currentPlayer!" else "❌ إجابة خاطئة",
+                            when {
+                                selected == -2 -> "⏰ انتهى الوقت! الصحيح: ${q.choices[q.correctIndex]}"
+                                ok -> "✅ نقطة للاعب $currentPlayer!"
+                                else -> "❌ إجابة خاطئة. الصحيح: ${q.choices[q.correctIndex]}"
+                            },
                             color = if (ok) Color(0xFF81C784) else Color(0xFFEF9A9A),
                             fontWeight = FontWeight.Bold
                         )

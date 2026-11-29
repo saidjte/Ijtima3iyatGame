@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.sp
 import ma.edu.ijtima3iyat.game.audio.SoundManager
 import ma.edu.ijtima3iyat.game.data.*
 import ma.edu.ijtima3iyat.game.ui.*
-import kotlin.random.Random
 
 /**
  * نمط مطابقة المصطلحات: بطاقات ذاكرة - صل كل مصطلح بتعريفه
@@ -38,7 +37,7 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                     Card(p.id, p.term, isTerm = true, uid = p.id * 2),
                     Card(p.id, p.definition, isTerm = false, uid = p.id * 2 + 1)
                 )
-            }.shuffled(Random(42))
+            }.shuffled()
         )
     }
 

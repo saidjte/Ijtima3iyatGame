@@ -13,6 +13,7 @@ object SoundManager {
     private var soundPool: SoundPool? = null
     private var ready = false
     private val ids = mutableMapOf<Sfx, Int>()
+    private val loaded = mutableSetOf<Int>()   // أصوات اكتمل تحميلها فعلاً
 
     enum class Sfx { CLICK, CORRECT, WRONG, TICK, WIN, LOSE, GAMEOVER, COIN, LEVELUP, WHOOSH, START, TURN }
 
@@ -26,6 +27,12 @@ object SoundManager {
             .setMaxStreams(4)
             .setAudioAttributes(attrs)
             .build()
+
+        // لا نشغّل الصوت إلا بعد اكتمال تحميله (وإلا يُقص أوله أو لا يسمع)
+        soundPool?.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) synchronized(loaded) { loaded.add(sampleId) }
+        }
+
         ids[Sfx.CLICK] = soundPool!!.load(context, R.raw.sfx_click, 1)
         ids[Sfx.CORRECT] = soundPool!!.load(context, R.raw.sfx_correct, 1)
         ids[Sfx.WRONG] = soundPool!!.load(context, R.raw.sfx_wrong, 1)
@@ -43,12 +50,17 @@ object SoundManager {
 
     fun play(sfx: Sfx, volume: Float = 1f) {
         if (!ready) return
-        ids[sfx]?.let { soundPool?.play(it, volume, volume, 1, 0, 1f) }
+        val sampleId = ids[sfx] ?: return
+        val isLoaded = synchronized(loaded) { loaded.contains(sampleId) }
+        if (!isLoaded) return   // الصوت غير جاهز بعد؛ نتجاهل بدل تشغيله مقطوعاً
+        soundPool?.play(sampleId, volume, volume, 1, 0, 1f)
     }
 
     fun release() {
         soundPool?.release()
         soundPool = null
         ready = false
+        ids.clear()
+        synchronized(loaded) { loaded.clear() }
     }
 }
