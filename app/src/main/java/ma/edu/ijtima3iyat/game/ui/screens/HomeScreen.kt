@@ -1,0 +1,132 @@
+package ma.edu.ijtima3iyat.game.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ma.edu.ijtima3iyat.game.audio.SoundManager
+import ma.edu.ijtima3iyat.game.data.*
+import ma.edu.ijtima3iyat.game.ui.*
+
+/**
+ * الشاشة الرئيسية: بروفايل اللاعب + بطاقات الأنماط الخمسة
+ */
+@Composable
+fun HomeScreen(
+    player: PlayerState,
+    onPlayAdventure: () -> Unit,
+    onPlayQuick: () -> Unit,
+    onPlayBlitz: () -> Unit,
+    onPlayDuel: () -> Unit,
+    onPlayMatch: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .animatedGameBackground()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // ترويسة البروفايل
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🎓 مغامرة الاجتماعيات", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("ملخصات دروس الثالثة إعدادي — تاريخ • جغرافيا • مواطنة", color = Color(0xFF9FA8DA), fontSize = 12.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(14.dp))
+                Text(levelTitle(player.level), color = Color(0xFFFFD54F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                XpBar(level = player.level, progress = player.levelProgress, coins = player.coins)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatChip("⭐ ${player.xp} XP")
+                    StatChip("🪙 ${player.coins}")
+                    StatChip("🗺️ ${player.adventureStage - 1}/35")
+                    StatChip("🔥 ${player.streak}")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+        Text("🎮 اختر نمط اللعب", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+
+        // بطاقات الأنماط
+        ModeCard(
+            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة عبر دروس المقرر، 3 قلوب وملخص للدرس بعد كل مرحلة",
+            gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
+        )
+        ModeCard(
+            emoji = "⚡", title = "التحدي السريع", desc = "15 سؤال QCM بـ 20 ثانية للسؤال — اختر المكون",
+            gradient = listOf(Color(0xFF00BFA5), Color(0xFF00695C)), onClick = onPlayQuick
+        )
+        ModeCard(
+            emoji = "🚀", title = "وضع البرق", desc = "12 عبارة صح/خطأ بـ 7 ثوانٍ — كومبو ومكافآت سرعة",
+            gradient = listOf(Color(0xFFFF7043), Color(0xFFBF360C)), onClick = onPlayBlitz
+        )
+        ModeCard(
+            emoji = "⚔️", title = "تحدي اللاعبين", desc = "لاعبان على نفس الجهاز يتناوبان على 10 أسئلة",
+            gradient = listOf(Color(0xFFEF5350), Color(0xFF42A5F5)), onClick = onPlayDuel
+        )
+        ModeCard(
+            emoji = "🧠", title = "مطابقة المصطلحات", desc = "بطاقات ذاكرة: صل المصطلح بتعريفه (69 مصطلحاً)",
+            gradient = listOf(Color(0xFFFFD54F), Color(0xFF8D6E63)), onClick = onPlayMatch
+        )
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "📚 المصدر: ملخصات الأستاذ محمد البوهاليل — مقرر منار الاجتماعيات",
+            color = Color(0xFF7986CB), fontSize = 11.sp, textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun StatChip(text: String) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E)),
+        modifier = Modifier
+    ) {
+        Text(text, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+private fun ModeCard(emoji: String, title: String, desc: String, gradient: List<Color>, onClick: () -> Unit) {
+    Button(
+        onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onClick() },
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(96.dp)
+    ) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.horizontalGradient(gradient))
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(emoji, fontSize = 34.sp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(desc, color = Color(0xFFE8EAF6).copy(alpha = 0.85f), fontSize = 12.sp)
+            }
+            Text("▶", color = Color.White, fontSize = 20.sp)
+        }
+    }
+}

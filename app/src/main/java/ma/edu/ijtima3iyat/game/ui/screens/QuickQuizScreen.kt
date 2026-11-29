@@ -1,0 +1,206 @@
+package ma.edu.ijtima3iyat.game.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import ma.edu.ijtima3iyat.game.audio.SoundManager
+import ma.edu.ijtima3iyat.game.data.*
+import ma.edu.ijtima3iyat.game.ui.*
+
+/**
+ * نمط التحدي السريع: 15 سؤالاً اختيار من متعدد مع اختيار المكون
+ * (تاريخ / جغرافيا / مواطنة / الكل) و 20 ثانية لكل سؤال
+ */
+@Composable
+fun QuickQuizScreen(
+    onExit: () -> Unit,
+    onFinished: (score: Int, xp: Int, coins: Int) -> Unit
+) {
+    var phase by remember { mutableStateOf("setup") }   // setup | play | result
+    var componentSel by remember { mutableStateOf<Component?>(null) }
+    var quiz by remember { mutableStateOf(listOf<Question>()) }
+    var qIndex by remember { mutableIntStateOf(0) }
+    var score by remember { mutableIntStateOf(0) }
+    var correctCount by remember { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf(-1) }
+    var timeLeft by remember { mutableIntStateOf(20) }
+    var confettiTrigger by remember { mutableIntStateOf(0) }
+    var shakeFlag by remember { mutableStateOf(false) }
+    var streak by remember { mutableIntStateOf(0) }
+
+    if (phase == "setup") {
+        Column(
+            Modifier.fillMaxSize().animatedGameBackground().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("⚡ التحدي السريع", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("15 سؤالاً • 20 ثانية للسؤال\nاختر المكون الذي تريد التدرّب عليه:", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(28.dp))
+            listOf(
+                "📜 التاريخ" to Component.HISTORY,
+                "🌍 الجغرافيا" to Component.GEOGRAPHY,
+                "🤝 التربية على المواطنة" to Component.CITIZENSHIP,
+                "🎲 الكل (عشوائي)" to null
+            ).forEach { (label, comp) ->
+                Button(
+                    onClick = {
+                        SoundManager.play(SoundManager.Sfx.START)
+                        componentSel = comp
+                        quiz = QuestionBank.randomQuiz(15, comp)
+                        qIndex = 0; score = 0; correctCount = 0; streak = 0
+                        phase = "play"
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3949AB)),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(58.dp)
+                ) { Text(label, fontSize = 17.sp) }
+            }
+            Spacer(Modifier.height(20.dp))
+            TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }
+        }
+        return
+    }
+
+    if (phase == "result") {
+        val xpGain = score
+        val coinsGain = score / 2
+        LaunchedEffect(Unit) { SoundManager.play(if (correctCount >= 8) SoundManager.Sfx.WIN else SoundManager.Sfx.LOSE) }
+        Box(Modifier.fillMaxSize().animatedGameBackground()) {
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val stars = when {
+                    correctCount >= 13 -> "⭐⭐⭐⭐⭐"
+                    correctCount >= 11 -> "⭐⭐⭐⭐"
+                    correctCount >= 8 -> "⭐⭐⭐"
+                    correctCount >= 5 -> "⭐⭐"
+                    else -> "⭐"
+                }
+                Text(stars, fontSize = 44.sp)
+                Text("انتهى التحدي!", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text("النقاط: $score ⭐   صحيحة: $correctCount/15", color = Color(0xFFFFD54F), fontSize = 18.sp)
+                Spacer(Modifier.height(24.dp))
+                Button(
+                    onClick = {
+                        SoundManager.play(SoundManager.Sfx.CLICK)
+                        onFinished(score, xpGain, coinsGain)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
+                    modifier = Modifier.fillMaxWidth().height(54.dp)
+                ) { Text("💾 احتسب النتائج والرجوع") }
+            }
+            ConfettiOverlay(trigger = if (correctCount >= 8) 1 else 0)
+        }
+        return
+    }
+
+    // ==== اللعب ====
+    val q = quiz.getOrNull(qIndex)
+    if (q == null) { phase = "result"; return }
+
+    LaunchedEffect(qIndex) {
+        timeLeft = 20
+        while (timeLeft > 0 && selected == -1) {
+            delay(1000)
+            timeLeft--
+            if (timeLeft in 1..5) SoundManager.play(SoundManager.Sfx.TICK)
+        }
+        if (timeLeft == 0 && selected == -1) {
+            selected = -2 // انتهى الوقت
+            shakeFlag = true
+            SoundManager.play(SoundManager.Sfx.WRONG)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().animatedGameBackground()) {
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("⚡ ${qIndex + 1}/15", color = Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                if (streak >= 2) Text("🔥 $streak متتالية!", color = Color(0xFFFF7043), fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("⭐ $score", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(10.dp))
+            TimerBar(timeLeft, 20)
+            Spacer(Modifier.height(16.dp))
+
+            QuestionCard(q.prompt, "${q.component.label} • ${q.lessonName} • ${q.difficulty.label}")
+            Spacer(Modifier.height(20.dp))
+
+            q.choices.forEachIndexed { i, choice ->
+                val isCorrect = i == q.correctIndex
+                val bg = when {
+                    selected == -1 || selected == -2 -> Color(0xFF283593)
+                    i == selected && isCorrect -> Color(0xFF2E7D32)
+                    i == selected && !isCorrect -> Color(0xFFC62828)
+                    isCorrect && selected >= 0 -> Color(0xFF2E7D32)
+                    else -> Color(0xFF283593)
+                }
+                Button(
+                    onClick = {
+                        if (selected != -1) return@Button
+                        selected = i
+                        if (isCorrect) {
+                            val bonus = if (timeLeft >= 15) 5 else 0
+                            score += q.difficulty.xp + bonus
+                            correctCount++
+                            streak++
+                            SoundManager.play(SoundManager.Sfx.CORRECT)
+                            confettiTrigger++
+                        } else {
+                            streak = 0
+                            shakeFlag = true
+                            SoundManager.play(SoundManager.Sfx.WRONG)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = bg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp)
+                        .height(56.dp)
+                        .shake(shakeFlag && selected == i && i != q.correctIndex)
+                ) { Text(choice, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center) }
+            }
+
+            if (selected != -1) {
+                Spacer(Modifier.height(8.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF332E4E))) {
+                    Column(Modifier.padding(12.dp)) {
+                        val ok = selected == q.correctIndex
+                        Text(
+                            if (selected == -2) "⏰ انتهى الوقت!" else if (ok) "✅ صحيح! +${q.difficulty.xp}⭐" else "❌ خطأ",
+                            color = if (ok) Color(0xFF81C784) else Color(0xFFEF9A9A),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text("💡 ${q.explanation}", color = Color(0xFFE8EAF6), fontSize = 13.sp)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        SoundManager.play(SoundManager.Sfx.WHOOSH)
+                        selected = -1
+                        if (qIndex + 1 >= quiz.size) phase = "result" else qIndex++
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text(if (qIndex + 1 >= quiz.size) "🏁 النتيجة" else "التالي ➡", fontSize = 16.sp) }
+            }
+        }
+        ConfettiOverlay(trigger = confettiTrigger)
+    }
+}
