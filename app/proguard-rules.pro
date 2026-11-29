@@ -1,0 +1,1 @@
+-keep class ma.edu.ijtima3iyat.game.** { *; }

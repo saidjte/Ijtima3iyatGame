@@ -15,10 +15,19 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("ijtima3iyat-release.keystore")
+            storePassword = "Ijtima3iyat@2026"
+            keyAlias = "ijtima3iyat"
+            keyPassword = "Ijtima3iyat@2026"
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

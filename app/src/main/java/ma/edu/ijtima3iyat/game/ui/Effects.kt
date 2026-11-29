@@ -31,7 +31,7 @@ fun Modifier.animatedGameBackground(): Modifier = composed {
     val shift by infinite.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(12000, easing = LinearEasing), label = "shift"
+            tween(12000, easing = LinearEasing)
         )
     )
     val from = listOf(Color(0xFF0F1424), Color(0xFF1A237E), Color(0xFF311B92))
@@ -59,7 +59,7 @@ fun Modifier.pulse(minScale: Float = 1f, maxScale: Float = 1.15f, period: Int = 
         animationSpec = infiniteRepeatable(
             tween(period, easing = FastOutSlowInEasing),
             RepeatMode.Reverse
-        ), label = "s"
+        )
     )
     scale(s)
 }
@@ -93,7 +93,7 @@ fun Modifier.neonGlow(color: Color = Color(0xFF7C4DFF)): Modifier = composed {
     val inf = rememberInfiniteTransition(label = "glow")
     val alpha by inf.animateFloat(
         initialValue = 0.55f, targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "a"
+        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse)
     )
     val c = color.copy(alpha = alpha)
     background(Brush.radialGradient(listOf(c.copy(alpha = 0.25f), Color.Transparent)))
