@@ -34,25 +34,92 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
     var shakeFlag by remember { mutableStateOf(false) }
     var timeLeft by remember { mutableIntStateOf(15) }
 
+    // أسماء اللاعبين (قابلة للإدخال قبل البدء، مع افتراضات واضحة)
+    var p1Name by remember { mutableStateOf("") }
+    var p2Name by remember { mutableStateOf("") }
+    fun name1(): String = p1Name.trim().ifEmpty { "اللاعب 1" }
+    fun name2(): String = p2Name.trim().ifEmpty { "اللاعب 2" }
+
     // اللاعب الحالي: الأسئلة الزوجية للاعب 1 والفردية للاعب 2
     val currentPlayer = if (index % 2 == 0) 1 else 2
+    val currentName = if (currentPlayer == 1) name1() else name2()
     val playerColor = if (currentPlayer == 1) Color(0xFFEF5350) else Color(0xFF42A5F5)
 
     if (phase == "intro") {
         Column(
-            Modifier.fillMaxSize().animatedGameBackground().padding(24.dp),
+            Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text("⚔️ تحدي اللاعبين", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            Text("لاعبان على نفس الجهاز: يتناوبان على 10 أسئلة\nلاعب 1 🔴  ضد  لاعب 2 🔵 — الأفضل إجابةً يفوز!", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(32.dp))
+            Text(
+                "لاعبان على نفس الجهاز: يتناوبان على 10 أسئلة\nالأفضل إجابةً يفوز! اكتبا أسماءكما:",
+                color = Color(0xFFB0BEC5), textAlign = TextAlign.Center, fontSize = 14.sp
+            )
+            Spacer(Modifier.height(26.dp))
+
+            // إدخال اسم اللاعب الأول
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("🔴 اللاعب الأول", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = p1Name,
+                        onValueChange = { if (it.length <= 14) p1Name = it },
+                        placeholder = { Text("اكتب اسمك هنا", color = Color(0xFF8A93B8), fontSize = 14.sp) },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFFEF5350),
+                            unfocusedBorderColor = Color(0xFF5A2A35),
+                            cursorColor = Color(0xFFEF5350),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // إدخال اسم اللاعب الثاني
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("🔵 اللاعب الثاني", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = p2Name,
+                        onValueChange = { if (it.length <= 14) p2Name = it },
+                        placeholder = { Text("اكتب اسمك هنا", color = Color(0xFF8A93B8), fontSize = 14.sp) },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF42A5F5),
+                            unfocusedBorderColor = Color(0xFF2A3A65),
+                            cursorColor = Color(0xFF42A5F5),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+
             Button(
-                onClick = { SoundManager.play(SoundManager.Sfx.START); phase = "play" },
+                onClick = {
+                    SoundManager.play(SoundManager.Sfx.START)
+                    phase = "play"
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C4DFF)),
                 modifier = Modifier.fillMaxWidth().height(60.dp)
-            ) { Text("⚔️ ابدأ المبارزة!", fontSize = 18.sp) }
+            ) {
+                Text(
+                    "⚔️ ابدأ المبارزة: ${name1()} ضد ${name2()}!",
+                    fontSize = 17.sp, maxLines = 1
+                )
+            }
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }
         }
@@ -65,35 +132,41 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
             p2Score > p1Score -> 2
             else -> 0   // تعادل
         }
+        val winnerName = when (winner) {
+            1 -> name1()
+            2 -> name2()
+            else -> "لا أحد"
+        }
         LaunchedEffect(Unit) {
             SoundManager.play(if (winner != 0) SoundManager.Sfx.WIN else SoundManager.Sfx.TURN)
             onFinished(winner)
         }
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     when (winner) {
-                        1 -> "🔴 فاز اللاعب الأول!"
-                        2 -> "🔵 فاز اللاعب الثاني!"
+                        1 -> "🏆 فاز $winnerName!"
+                        2 -> "🏆 فاز $winnerName!"
                         else -> "🤝 تعادل!"
                     },
-                    fontSize = 32.sp, fontWeight = FontWeight.Bold,
-                    color = if (winner == 1) Color(0xFFEF5350) else if (winner == 2) Color(0xFF42A5F5) else Color.White
+                    fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                    color = if (winner == 1) Color(0xFFEF5350) else if (winner == 2) Color(0xFF42A5F5) else Color.White,
+                    textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640))) {
                     Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("لاعب 1 🔴", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold)
+                            Text("${name1()} 🔴", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                             Text("$p1Score ⭐", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         }
                         Text("—", color = Color(0xFF9FA8DA))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("لاعب 2 🔵", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold)
+                            Text("${name2()} 🔵", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                             Text("$p2Score ⭐", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -153,13 +226,14 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "دور اللاعب $currentPlayer",
-                    color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold
+                    "دور $currentName",
+                    color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "أمرِر الجهاز للاعب $currentPlayer${if (currentPlayer == 1) " 🔴" else " 🔵"}",
-                    color = playerColor, fontSize = 18.sp, textAlign = TextAlign.Center
+                    "أمرِر الجهاز إلى $currentName${if (currentPlayer == 1) " 🔴" else " 🔵"}",
+                    color = playerColor, fontSize = 17.sp, textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(30.dp))
                 CircularProgressIndicator(color = Color(0xFF00BFA5))
@@ -178,11 +252,11 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                 Modifier.fillMaxWidth().background(Color(0x33000000)).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("🔴 $p1Score", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("🔴 ${name1()}: $p1Score", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Text("${index + 1}/10", color = Color.White)
                 Spacer(Modifier.weight(1f))
-                Text("$p2Score 🔵", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("$p2Score :${name2()} 🔵", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
             }
             Spacer(Modifier.height(10.dp))
             TimerBar(timeLeft, 15)
@@ -194,7 +268,7 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                 modifier = Modifier.fillMaxWidth().pulse(1f, 1.03f, 1400)
             ) {
                 Text(
-                    "🎯 دور اللاعب $currentPlayer${if (currentPlayer == 1) " 🔴" else " 🔵"}",
+                    "🎯 دور $currentName${if (currentPlayer == 1) " 🔴" else " 🔵"}",
                     color = Color.White, fontWeight = FontWeight.Bold,
                     fontSize = 18.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(10.dp)
@@ -244,7 +318,7 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                         Text(
                             when {
                                 selected == -2 -> "⏰ انتهى الوقت! الصحيح: ${q.choices[q.correctIndex]}"
-                                ok -> "✅ نقطة للاعب $currentPlayer!"
+                                ok -> "✅ نقطة لـ$currentName!"
                                 else -> "❌ إجابة خاطئة. الصحيح: ${q.choices[q.correctIndex]}"
                             },
                             color = if (ok) Color(0xFF81C784) else Color(0xFFEF9A9A),
@@ -266,8 +340,9 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
                     Text(
-                        if (index + 1 >= questions.size) "🏁 النتيجة النهائية" else "دور اللاعب ${if (currentPlayer == 1) 2 else 1} ➡",
-                        fontSize = 16.sp
+                        if (index + 1 >= questions.size) "🏁 النتيجة النهائية"
+                        else "دور ${if (currentPlayer == 1) name2() else name1()} ➡",
+                        fontSize = 16.sp, maxLines = 1
                     )
                 }
                 Spacer(Modifier.height(20.dp))

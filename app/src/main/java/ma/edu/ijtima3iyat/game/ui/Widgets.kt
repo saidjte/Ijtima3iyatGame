@@ -1,5 +1,7 @@
 package ma.edu.ijtima3iyat.game.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -73,21 +75,31 @@ fun XpBar(level: Int, progress: Int, coins: Int, modifier: Modifier = Modifier) 
     }
 }
 
-// شارات المراحل في المغامرة
+// شارات المراحل في المغامرة (قابلة للنقر لاختيار المرحلة)
 @Composable
-fun StageBadge(stage: Int, unlocked: Boolean, cleared: Boolean, modifier: Modifier = Modifier) {
+fun StageBadge(
+    stage: Int,
+    unlocked: Boolean,
+    cleared: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
     val bg = when {
         cleared -> Color(0xFF2E7D32)
         unlocked -> Color(0xFF3949AB)
         else -> Color(0xFF3A4155)
     }
-    Card(colors = CardDefaults.cardColors(containerColor = bg), modifier = modifier) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp)) {
-            val mark = when {
-                cleared -> "✓"
-                unlocked -> "$stage"
-                else -> "🔒"
-            }
+    val mark = when {
+        cleared -> "✓"
+        unlocked -> "$stage"
+        else -> "🔒"
+    }
+    val base = if (onClick != null) modifier.clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null
+    ) { onClick() } else modifier
+    Card(colors = CardDefaults.cardColors(containerColor = bg), modifier = base) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp).fillMaxWidth()) {
             Text(mark, color = Color.White, fontWeight = FontWeight.ExtraBold)
         }
     }

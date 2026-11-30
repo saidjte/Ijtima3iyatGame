@@ -1,6 +1,7 @@
 package ma.edu.ijtima3iyat.game.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -68,21 +69,54 @@ fun AdventureScreen(
                 items(QuestionBank.lessons) { ls ->
                     val cleared = ls.id < player.adventureStage
                     val unlocked = ls.id <= player.adventureStage
+                    val isChosen = ls.id == currentStage
+                    // نقرة البطاقة تختار أي مرحلة مفتوحة للعب (المراجعة ممكنة)
                     StageBadge(
                         stage = ls.id,
                         unlocked = unlocked,
                         cleared = cleared,
                         modifier = Modifier
-                            .pulse(minScale = 1f, maxScale = if (ls.id == player.adventureStage) 1.12f else 1f, period = if (ls.id == player.adventureStage) 900 else 6000)
-                            .let { m ->
-                                m.then(
-                                    if (unlocked) Modifier else Modifier
-                                )
+                            .pulse(minScale = 1f, maxScale = if (isChosen) 1.12f else 1f, period = if (isChosen) 900 else 6000)
+                            .border(
+                                width = if (isChosen) 3.dp else 0.dp,
+                                color = if (isChosen) Color(0xFFFFD54F) else Color.Transparent,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                            ),
+                        onClick = if (unlocked) {
+                            {
+                                SoundManager.play(SoundManager.Sfx.CLICK)
+                                currentStage = ls.id
                             }
+                        } else null
                     )
                 }
             }
             Spacer(Modifier.height(14.dp))
+            // بطاقة معلومات المرحلة المختارة: الاسم والمكون والحالة
+            val chosenLesson = QuestionBank.lessons.getOrNull(currentStage.coerceIn(1, QuestionBank.lessons.size) - 1)
+            if (chosenLesson != null) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (currentStage < player.adventureStage) Color(0xFF2E7D32) else Color(0xFF1C2640)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "المرحلة ${chosenLesson.id}: ${chosenLesson.title}",
+                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "${chosenLesson.component.label} • ${if (chosenLesson.id < player.adventureStage) "مُنجزة ✓ — أعد اللعب للمراجعة" else if (chosenLesson.id == player.adventureStage) "متاحة الآن ▶" else "مغلقة 🔒"}",
+                            color = if (chosenLesson.id < player.adventureStage) Color(0xFFA5D6A7) else Color(0xFF9FA8DA),
+                            fontSize = 13.sp, textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             // المرحلة التالية دائماً ضمن حدود الدروس (وليست أبداً فارغة)
             val targetStage = currentStage.coerceIn(1, QuestionBank.lessons.size)
             val targetLesson = QuestionBank.lessons[targetStage - 1]
@@ -92,7 +126,7 @@ fun AdventureScreen(
                     // أسئلة المرحلة: من نفس الدرس إن توفرت، وإلا فمن نفس المكون
                     val questions = run {
                         val byLesson = QuestionBank.questions.filter {
-                            it.component == targetLesson.component && it.lessonName.take(6) == targetLesson.title.take(6)
+                            it.component == targetLesson.component && it.lessonName == targetLesson.title
                         }
                         if (byLesson.size >= 5) byLesson.shuffled().take(5)
                         else QuestionBank.questions.filter { it.component == targetLesson.component }.shuffled().take(5)
@@ -106,8 +140,8 @@ fun AdventureScreen(
             ) {
                 Text(
                     if (player.adventureStage > QuestionBank.lessons.size) "🏆 أعد أي مرحلة للمراجعة"
-                    else "▶ ابدأ المرحلة $targetStage: ${targetLesson.title}",
-                    fontSize = 16.sp, maxLines = 1
+                    else "▶ العب المرحلة $targetStage: ${targetLesson.title}",
+                    fontSize = 15.sp, maxLines = 2
                 )
             }
             Spacer(Modifier.height(8.dp))

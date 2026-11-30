@@ -155,15 +155,10 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                     onClick = { tryPick(card) },
                     colors = ButtonDefaults.buttonColors(containerColor = bg),
                     modifier = Modifier.height(110.dp).fillMaxWidth()
-                ) {
-                    Text(
-                        when {
-                            isMatched -> "✓"
-                            isRevealed -> card.text
-                            else -> "؟"
-                        },
+                ) {                    Text(
+                        card.text,   // المصطلح/التعريف يظهران عند الكشف وتبقيان ظاهرين (تعليمياً: معلومة الجواب لا تختفي)
                         color = Color.White,
-                        fontSize = if (isRevealed && !card.isTerm) 11.sp else 14.sp,
+                        fontSize = if (!card.isTerm) 11.sp else 14.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = 4,
