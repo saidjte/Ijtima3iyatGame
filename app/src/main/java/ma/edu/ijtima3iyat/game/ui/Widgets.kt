@@ -5,16 +5,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ma.edu.ijtima3iyat.game.audio.SoundManager
 
 /**
  * عناصر واجهة مشتركة بين الأنماط
@@ -98,18 +103,31 @@ fun ResultBoard(
     success: Boolean,
     extraContent: @Composable ColumnScope.() -> Unit = {},
     primaryLabel: String,
-    onPrimary: () -> Unit
+    onPrimary: () -> Unit,
+    shareText: String? = null        // v1.6: نص المشاركة؛ يظهر زر «شارك نتيجتك» إن أُعطي
 ) {
     val headerColors = if (success)
         listOf(Color(0xFF00BFA5), Color(0xFF00695C))
     else
         listOf(Color(0xFFEF5350), Color(0xFFB71C1C))
 
+    // v1.6: دخول متحرك — تكبير من 0.9 إلى 1 مع تلاشٍ داخل
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)),
         shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance.value
+                scaleX = 0.92f + 0.08f * entrance.value
+                scaleY = 0.92f + 0.08f * entrance.value
+            }
     ) {
         // الترويسة المتدرجة
         Column(
@@ -170,6 +188,27 @@ fun ResultBoard(
         }
     }
 
+    // v1.6: زر مشاركة النتيجة (إن وُجد نصها)
+    if (shareText != null) {
+        Spacer(Modifier.height(10.dp))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        OutlinedButton(
+            onClick = {
+                SoundManager.play(SoundManager.Sfx.CLICK)
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                }
+                ctx.startActivity(android.content.Intent.createChooser(send, "شارك نتيجتك"))
+            },
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFD54F)),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp)
+        ) {
+            Text("📤 شارك نتيجتك", color = Color(0xFFFFD54F), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+
     Spacer(Modifier.height(18.dp))
     Button(
         onClick = onPrimary,
@@ -193,9 +232,14 @@ fun StageBadge(
     onClick: (() -> Unit)? = null
 ) {
     val bg = when {
-        cleared -> Color(0xFF2E7D32)
-        unlocked -> Color(0xFF3949AB)
-        else -> Color(0xFF3A4155)
+        cleared -> Color(0xFF14361F)
+        unlocked -> Color(0xFF1B2A5E)
+        else -> Color(0xFF232B3E)
+    }
+    val markColor = when {
+        cleared -> Color(0xFF81C784)
+        unlocked -> Color(0xFFFFD54F)
+        else -> Color(0xFF8A93A6)
     }
     val mark = when {
         cleared -> "✓"
@@ -216,7 +260,7 @@ fun StageBadge(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxWidth().height(64.dp)
         ) {
-            Text(mark, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+            Text(mark, color = markColor, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
         }
     }
 }

@@ -1,5 +1,6 @@
 package ma.edu.ijtima3iyat.game.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,12 +29,22 @@ import ma.edu.ijtima3iyat.game.ui.*
  * أنواع الأسئلة داخل المستوى: QCM + صح/خطأ + إكمال الفراغ + سحب وإفلات (ترتيب/تصنيف).
  */
 
-const val LEVELS_PER_STAGE = 3
+const val LEVELS_PER_STAGE = 6
 const val QUESTIONS_PER_LEVEL = 10
 
-/** مستوى مطلق (1..105) حسب المرحلة والمستوى */
+/** مستوى مطلق (1..210) حسب المرحلة والمستوى */
 fun levelIndex(stage: Int, level: Int): Int = (stage - 1) * LEVELS_PER_STAGE + level
 fun totalLevels(): Int = QuestionBank.lessons.size * LEVELS_PER_STAGE
+
+/** اسم وصفي لكل مستوى (1..6) — يظهر في بطاقة المستوى */
+fun levelTitle(lv: Int): String = when (lv) {
+    1 -> "المستوى 1 — تشخيص: QCM وصح/خطأ"
+    2 -> "المستوى 2 — تعميق: + إكمال الفراغ"
+    3 -> "المستوى 3 — ترتيب زمني بالسحب"
+    4 -> "المستوى 4 — تصنيف بالسحب والإفلات"
+    5 -> "المستوى 5 — تحدي شامل"
+    else -> "المستوى 6 — إتقان كامل"
+}
 
 /** غلاف لسؤال قابل للتعديل (تتبع الجواب) */
 class QuizItem(val question: Question) {
@@ -83,20 +94,21 @@ fun AdventureScreen(
         // صح/خطأ من نفس المكون
         val tfPool = mcqPool.filter { it.type == QuestionType.TRUE_FALSE }
         val mcqOnly = mcqPool.filter { it.type == QuestionType.MCQ }.withShuffledChoices()
-        // توزيع الأنواع حسب المستوى: 1=أساسي، 2=متوسط، 3=متقدم (السحب والإفلات تظهر من المستوى 2)
-        val nMcq = when (level) { 1 -> 7; 2 -> 5; else -> 4 }
-        val nTf = when (level) { 1 -> 3; 2 -> 2; else -> 2 }
-        val chosenMcq = mcqOnly.shuffled().take(nMcq)
-        val chosenTf = tfPool.shuffled().take(nTf)
+        // v1.6: توزيع الأنواع عبر 6 مستويات — QCM/صح-خطأ دائماً، والأنواع التفاعلية تتزايد
+        val nFill = when (level) { 1 -> 0; 2 -> 2; 3 -> 0; 4 -> 1; 5 -> 2; else -> 1 }
+        val nOrder = when (level) { 1 -> 0; 2 -> 0; 3 -> 1; 4 -> 0; 5 -> 1; else -> 1 }
+        val nSort = when (level) { 1 -> 0; 2 -> 0; 3 -> 0; 4 -> 1; 5 -> 0; else -> 1 }
+        val chosenMcq = mcqOnly.shuffled().take(QUESTIONS_PER_LEVEL - nFill - nOrder - nSort - 2)
+        val chosenTf = tfPool.shuffled().take(2)
         quiz = (chosenMcq + chosenTf).shuffled().map { QuizItem(it) }
         qIndex = 0; hearts = 3; score = 0; runStreak = 0; bestStreak = 0
         selected = -1; shakeFlag = false
         answeredFill = -1; answeredOrder = -1; answeredSort = -1
         // أسئلة الفراغ والسحب والإفلات من نفس المكون
         val comp = stLesson.component
-        fillTasks = QuestionBankExtra.fillBlanks.filter { it.component == comp }.shuffled().take(2)
-        orderTasks = if (level >= 2) QuestionBankExtra.orderItems.filter { it.component == comp }.shuffled().take(1) else emptyList()
-        sortTasks = if (level >= 3) QuestionBankExtra.sortItems.filter { it.component == comp }.shuffled().take(1) else emptyList()
+        fillTasks = QuestionBankExtra.fillBlanks.filter { it.component == comp }.shuffled().take(nFill)
+        orderTasks = QuestionBankExtra.orderItems.filter { it.component == comp }.shuffled().take(nOrder)
+        sortTasks = QuestionBankExtra.sortItems.filter { it.component == comp }.shuffled().take(nSort)
         phase = "play"
     }
 
@@ -125,8 +137,8 @@ fun AdventureScreen(
         ) {
             Text("🗺️ خريطة المغامرة", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
-                "35 مرحلة × 3 مستويات — كل مستوى 10 أسئلة\nافتح مرحلة جديدة بإتمام مستوياتها الثلاثة",
-                color = Color(0xFFB0BEC5), fontSize = 13.sp, textAlign = TextAlign.Center
+                "35 مرحلة × 6 مستويات — كل مستوى 10 أسئلة\nإتمام أي مستوى يفتح الذي يليه",
+                color = Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(16.dp))
             LazyVerticalGrid(
@@ -166,7 +178,7 @@ fun AdventureScreen(
                 val statusLabel = when {
                     levelIndex(chosenLesson.id, LEVELS_PER_STAGE) < player.adventureLevel ->
                         "منجزة ✓ — أعد أي مستوى للمراجعة"
-                    chosenLesson.id < player.adventureStage -> "أكملت بعض مستوياتها"
+                    levelIndex(chosenLesson.id, 1) <= player.adventureLevel -> "أكملت بعض مستوياتها"
                     else -> "متاحة الآن ▶"
                 }
                 Button(
@@ -175,18 +187,19 @@ fun AdventureScreen(
                         phase = "levels"
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (levelIndex(chosenLesson.id, LEVELS_PER_STAGE) < player.adventureLevel) Color(0xFF2E7D32) else Color(0xFF7C4DFF)
+                        containerColor = if (levelIndex(chosenLesson.id, LEVELS_PER_STAGE) < player.adventureLevel) Color(0xFF14361F) else Color(0xFF111A2E)
                     ),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFFFD54F)),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(64.dp)
+                    modifier = Modifier.fillMaxWidth().height(72.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             "▶ المرحلة ${chosenLesson.id}: ${chosenLesson.title}",
-                            fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                            textAlign = TextAlign.Center
+                            fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                            color = Color(0xFFFFD54F), textAlign = TextAlign.Center
                         )
-                        Text(statusLabel, fontSize = 10.sp, color = Color(0xFFE8EAF6))
+                        Text(statusLabel, fontSize = 10.5.sp, color = Color(0xFFE8EAF6))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -205,7 +218,7 @@ fun AdventureScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("🗺️ المرحلة $st: ${stLesson.title}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text("${stLesson.component.label} — 3 مستويات × 10 أسئلة", color = Color(0xFFB0BEC5), fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text("${stLesson.component.label} — 6 مستويات × 10 أسئلة", color = Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
 
             (1..LEVELS_PER_STAGE).forEach { lv ->
@@ -213,11 +226,7 @@ fun AdventureScreen(
                 val cleared = levelIndex(st, lv) < player.adventureLevel
                 LevelTile(
                     level = lv,
-                    title = when (lv) {
-                        1 -> "المستوى 1 — أساسي: QCM وصح/خطأ"
-                        2 -> "المستوى 2 — متوسط: + إكمال الفراغ والترتيب"
-                        else -> "المستوى 3 — متقدم: + التصنيف بالسحب"
-                    },
+                    title = levelTitle(lv),
                     unlocked = unlocked,
                     cleared = cleared,
                     onClick = if (unlocked) { { startLevel(st, lv) } } else null
@@ -268,7 +277,7 @@ fun AdventureScreen(
                 val stLesson = QuestionBank.lessons.getOrNull(playingStage - 1)
                 ResultBoard(
                     emoji = if (passed) "🎉" else "💪",
-                    title = if (passed) "أنجزت مستوى $playingLevel من المرحلة $playingStage" else "استنفدت القلوب",
+                    title = if (passed) "أنجزت المستوى $playingLevel من المرحلة $playingStage" else "استنفدت القلوب",
                     subtitle = stLesson?.title ?: "",
                     stars = if (passed && answeredTotal > 0) ((quiz.count { it.answeredCorrectly } + fillTasks.size + orderTasks.size + sortTasks.size) * 5 / (answeredTotal + fillTasks.size + orderTasks.size + sortTasks.size)).coerceIn(0, 5) else 0,
                     stats = listOf(
@@ -296,7 +305,13 @@ fun AdventureScreen(
                     onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         phase = "levels"
-                    }
+                    },
+                    shareText = "🎓 مغامرة الاجتماعيات\n" +
+                        (if (passed) "🎉 أنجزت المستوى $playingLevel من المرحلة $playingStage" else "💪 جاّد في المستوى $playingLevel من المرحلة $playingStage") +
+                        "\n📋 الدرس: " + (stLesson?.title ?: "") +
+                        "\n⭐ النقاط: $score | 🔥 أفضل متتالية: $bestStreak" +
+                        "\n🗺️ مستوياتي المنجزة: ${player.adventureLevel}/210" +
+                        "\n📱 جرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
             ConfettiOverlay(trigger = if (passed) 1 else 0)
@@ -466,7 +481,10 @@ fun AdventureScreen(
     }
 }
 
-/** بطاقة مستوى داخل المرحلة */
+/**
+ * بطاقة مستوى داخل المرحلة (v1.6: تباين عالٍ — بطاقة داكنة قارية على الخلفية الزرقاء،
+ * شارة رقمية ذهبية، نص أبيض ساطع للاسم، والقفل رمادي باهت)
+ */
 @Composable
 private fun LevelTile(
     level: Int,
@@ -476,28 +494,53 @@ private fun LevelTile(
     onClick: (() -> Unit)?
 ) {
     val bg = when {
-        cleared -> Color(0xFF2E7D32)
-        unlocked -> Color(0xFF3949AB)
-        else -> Color(0xFF3A4155)
+        cleared -> Color(0xFF14361F)      // أخضر داكن جداً (منجز)
+        unlocked -> Color(0xFF111A2E)     // كحلي قاري داكن (متاح)
+        else -> Color(0xFF1E2434)         // رمادي داكن (مقفل)
+    }
+    val accent = when {
+        cleared -> Color(0xFF81C784)
+        unlocked -> Color(0xFFFFD54F)
+        else -> Color(0xFF546E7A)
     }
     Card(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         colors = CardDefaults.cardColors(containerColor = bg),
         shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(4.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(if (cleared) "✓" else if (unlocked) "$level" else "🔒", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            // شارة رقمية كبيرة بتباين قوي
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .then(
+                        Modifier.background(accent.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                    )
+                    .then(
+                        Modifier.border(1.5.dp, accent, RoundedCornerShape(10.dp))
+                    )
+            ) {
+                Text(
+                    if (cleared) "✓" else if (unlocked) "$level" else "🔒",
+                    color = accent, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("10 أسئلة • 3 قلوب", color = Color(0xFFB0BEC5), fontSize = 11.sp)
+                Text(title, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp)
+                Text(
+                    if (cleared) "منجز ✓ — أعده للمراجعة" else "10 أسئلة • 3 قلوب",
+                    color = if (cleared) Color(0xFFA5D6A7) else Color(0xFFB0BEC5), fontSize = 11.sp
+                )
             }
-            if (unlocked && !cleared) Text("▶", color = Color(0xFFFFD54F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (unlocked && !cleared) Text("▶", color = Color(0xFFFFD54F), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

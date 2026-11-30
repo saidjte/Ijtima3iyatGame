@@ -109,7 +109,10 @@ fun QuickQuizScreen(
                     onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         onFinished(score, xpGain, coinsGain, bestStreak)
-                    }
+                    },
+                    shareText = "⚡ مغامرة الاجتماعيات — التحدي السريع\n" +
+                        "أجبت عن $correctCount/15 إجابة صحيحة ونلت $score نقطة 🔥\n" +
+                        "أفضل متتالية: $bestStreak\nجرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
             ConfettiOverlay(trigger = if (correctCount >= 8) 1 else 0)

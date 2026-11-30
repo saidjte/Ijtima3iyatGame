@@ -137,6 +137,11 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
             2 -> name2()
             else -> "لا أحد"
         }
+        val winnerScore = when (winner) {
+            1 -> p1Score
+            2 -> p2Score
+            else -> 0
+        }
         LaunchedEffect(Unit) {
             SoundManager.play(if (winner != 0) SoundManager.Sfx.WIN else SoundManager.Sfx.TURN)
             if (winner != 0) SoundManager.vibrateVictory()
@@ -161,7 +166,10 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                     ),
                     success = winner != 0,
                     primaryLabel = "⬅ رجوع للقائمة",
-                    onPrimary = { SoundManager.play(SoundManager.Sfx.CLICK); onExit() }
+                    onPrimary = { SoundManager.play(SoundManager.Sfx.CLICK); onExit() },
+                    shareText = "⚔️ مغامرة الاجتماعيات — تحدي اللاعبين\n" +
+                        (if (winner != 0) "فاز $winnerName بـ $winnerScore نقطة! 🏆" else "تعادل شريف بين ${name1()} و${name2()} 🤝") +
+                        "\nالنتيجة: ${name1()} $p1Score — $p2Score ${name2()}\nجرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
             ConfettiOverlay(trigger = 1)

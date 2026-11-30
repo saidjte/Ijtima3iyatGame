@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- إذن الاهتزاز: بدونه يرمي Android 8+ استثناء SecurityException عند كل إجابة خاطئة
+         (السبب الحقيقي لانغلاق التطبيق المتبلّغ عنه) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- فتح الموقع الرسمي للمؤسسة من صفحة «حول» -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

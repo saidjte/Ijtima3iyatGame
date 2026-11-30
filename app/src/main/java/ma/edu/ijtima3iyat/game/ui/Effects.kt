@@ -9,6 +9,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
@@ -82,7 +83,9 @@ fun Modifier.neonGlow(color: Color = Color(0xFF7C4DFF)): Modifier = composed {
     background(Brush.radialGradient(listOf(c.copy(alpha = 0.25f), Color.Transparent)))
 }
 
-// 6) قصاصات احتفالية (Confetti)
+// 6) قصاصات احتفالية (Confetti) — v1.6: تأثير أغنى
+// 140 جسيماً: أشرطة ومستطيلات دوّارة بألوان اللعبة + دوائر، تمايل جانبي أوسع،
+// تلاشي تدريجي قرب النهاية، وسقوط أبطأ بأحجام أكبر (احتفال أوضح وأجمل)
 @Composable
 fun ConfettiOverlay(trigger: Int, modifier: Modifier = Modifier) {
     if (trigger <= 0) return
@@ -90,44 +93,75 @@ fun ConfettiOverlay(trigger: Int, modifier: Modifier = Modifier) {
     val progress = remember(trigger) { Animatable(0f) }
     LaunchedEffect(trigger) {
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(2600, easing = LinearOutSlowInEasing))
+        progress.animateTo(1f, tween(3400, easing = LinearOutSlowInEasing))
         playing = false
     }
     if (!playing) return
     val particles = remember(trigger) {
-        List(80) {
-            val rnd = Random(trigger * 31 + it)
+        val palette = listOf(
+            Color(0xFFFFD54F), Color(0xFFFFCA28), Color(0xFF4FC3F7),
+            Color(0xFF29B6F6), Color(0xFFFF7043), Color(0xFFFF8A65),
+            Color(0xFF81C784), Color(0xFFBA68C8), Color(0xFFFFF176),
+            Color(0xFFEF5350), Color(0xFF7C4DFF)
+        )
+        List(140) {
+            val rnd = Random(trigger * 97 + it * 13)
             ConfettiParticle(
                 x = rnd.nextFloat(),
-                color = listOf(
-                    Color(0xFFFFD54F), Color(0xFF4FC3F7), Color(0xFFFF7043),
-                    Color(0xFF81C784), Color(0xFFBA68C8), Color(0xFFFFF176)
-                )[rnd.nextInt(6)],
-                delay = rnd.nextFloat() * 0.4f,
-                size = 6f + rnd.nextFloat() * 8f,
-                spin = rnd.nextFloat() * 20f
+                color = palette[rnd.nextInt(palette.size)],
+                delay = rnd.nextFloat() * 0.3f,
+                size = 5f + rnd.nextFloat() * 9f,
+                spin = rnd.nextFloat() * 20f,
+                shape = if (rnd.nextInt(10) < 6) ParticleShape.RECT else ParticleShape.DOT,
+                aspect = 2.4f + rnd.nextFloat() * 1.6f      // طول الشريط
             )
         }
     }
     Canvas(modifier.fillMaxSize()) {
         val p = progress.value
+        // التلاشي: آخر 25% من المدة تخبو تدريجياً
+        val fade = when {
+            p > 0.75f -> 1f - ((p - 0.75f) / 0.25f)
+            else -> 1f
+        }
         particles.forEach { part ->
             if (p > part.delay) {
                 val local = (p - part.delay) / (1f - part.delay + 0.001f)
-                val y = local * size.height
-                val x = part.x * size.width + sin(local * 8f + part.spin) * 40f
-                drawCircle(part.color, radius = part.size, center = Offset(x, y))
+                // سقوط أبطأ ومماطلة أوسع (احتفال مريح للعين)
+                val y = local * size.height * 1.05f
+                val x = part.x * size.width + sin(local * 6.5f + part.spin) * 70f
+                val alpha = (fade * (1f - local * 0.25f)).coerceIn(0f, 1f)
+                if (part.shape == ParticleShape.RECT) {
+                    // شريط مستطيل يدور حول محوره مع السقوط (rotate ثم رسم حول المركز)
+                    val rot = (local * 700f + part.spin * 30f) % 360f
+                    val w = part.size * part.aspect
+                    val h = part.size * 0.55f
+                    rotate(degrees = rot, pivot = Offset(x, y)) {
+                        drawRoundRect(
+                            color = part.color.copy(alpha = alpha),
+                            topLeft = Offset(x - w / 2f, y - h / 2f),
+                            size = androidx.compose.ui.geometry.Size(w, h),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f)
+                        )
+                    }
+                } else {
+                    drawCircle(part.color.copy(alpha = alpha), radius = part.size, center = Offset(x, y))
+                }
             }
         }
     }
 }
+
+enum class ParticleShape { RECT, DOT }
 
 data class ConfettiParticle(
     val x: Float,
     val color: Color,
     val delay: Float,
     val size: Float,
-    val spin: Float
+    val spin: Float,
+    val shape: ParticleShape = ParticleShape.DOT,
+    val aspect: Float = 2.8f
 )
 
 // 7) عداد متصاعد للنقاط

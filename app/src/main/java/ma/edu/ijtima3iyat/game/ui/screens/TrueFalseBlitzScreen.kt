@@ -94,7 +94,10 @@ fun TrueFalseBlitzScreen(
                     onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         onFinished(score, correct, xpGain, xpGain / 2, bestCombo)
-                    }
+                    },
+                    shareText = "🚀 مغامرة الاجتماعيات — وضع البرق\n" +
+                        "حكمت على $correct/12 عبارة صحيحة ونلت $score نقطة ⚡\n" +
+                        "أفضل كومبو: $bestCombo\nجرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
             ConfettiOverlay(trigger = if (correct >= 8) 1 else 0)

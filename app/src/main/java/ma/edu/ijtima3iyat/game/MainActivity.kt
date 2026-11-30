@@ -84,12 +84,14 @@ fun Ijtima3iyatApp() {
                     player = player,
                     onExit = { screen = "home" },
                     onFinishedStage = { stage, xp, coins, streak ->
-                        // v1.5: إتمام مستوى داخل المرحلة يفتح المستوى الموالي (والمرحلة الجديدة بعد مستواها الثالث)
+                        // v1.6: المستوى المنجز يفتح الذي يليه مباشرة؛ المرحلة تُفتح كلما وصل اللاعب أول مستوى منها
+                        val newLevel = player.adventureLevel + 1
+                        val stageOfNewLevel = ((newLevel - 1) / ma.edu.ijtima3iyat.game.ui.screens.LEVELS_PER_STAGE) + 1
                         player = player.copy(
                             xp = player.xp + xp,
                             coins = player.coins + coins,
-                            adventureStage = maxOf(player.adventureStage, stage),
-                            adventureLevel = player.adventureLevel + 1,
+                            adventureLevel = newLevel,
+                            adventureStage = maxOf(player.adventureStage, stageOfNewLevel.coerceIn(1, QuestionBank.lessons.size)),
                             streak = maxOf(player.streak, streak)
                         )
                         GameRepository.save(context, player)

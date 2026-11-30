@@ -69,33 +69,40 @@ object SoundManager {
         soundPool?.play(sampleId, volume, volume, 1, 0, 1f)
     }
 
-    /** اهتزاز قصير — يستدعى عند الخطأ والنصر إن فعّله المستخدم */
+    /** اهتزاز قصير — يستدعى عند الخطأ والنصر إن فعّله المستخدم (v1.6: محمي بـ try/catch نهائياً) */
     fun vibrate(ms: Long = 60) {
         val ctx = appContext ?: return
         if (!GameRepository.vibrateOn(ctx)) return
-        val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-        if (!vibrator.hasVibrator()) return
-        // VibrationEffect متوفر منذ Android 8 (API 26)؛ الأقدم يستعمل الاهتزاز التقليدي
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(ms)
+        try {
+            val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            if (!vibrator.hasVibrator()) return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(ms)
+            }
+        } catch (_: Exception) {
+            // الاهتزاز ميزة تحسينية فقط: لا يُغلق التطبيق أبداً بسببها
         }
     }
 
-    /** اهتزاز مزدوج للنصر */
+    /** اهتزاز مزدوج للنصر (v1.6: محمي كذلك) */
     fun vibrateVictory() {
         val ctx = appContext ?: return
         if (!GameRepository.vibrateOn(ctx)) return
-        val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-        if (!vibrator.hasVibrator()) return
-        val pattern = longArrayOf(0, 50, 80, 50)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(pattern, -1)
+        try {
+            val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            if (!vibrator.hasVibrator()) return
+            val pattern = longArrayOf(0, 50, 80, 50)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(pattern, -1)
+            }
+        } catch (_: Exception) {
+            // لا شيء
         }
     }
 

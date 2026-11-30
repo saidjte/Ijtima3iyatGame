@@ -62,12 +62,15 @@ fun HomeScreen(
                 Spacer(Modifier.height(6.dp))
                 XpBar(level = player.level, progress = player.levelProgress, coins = player.coins)
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatChip("⭐ ${player.xp} XP")
-                    StatChip("🪙 ${player.coins}")
-                    StatChip("🗺️ ${player.adventureLevel - 1}/105 مستوى")
-                    StatChip("🔥 ${player.streak}")
-                }
+                // v1.6: شبكة إحصاءات متناسقة 2×2 بدل الصف المتكدس
+                StatGrid(
+                    listOf(
+                        "⭐ ${player.xp}" to "نقاط الخبرة",
+                        "🪙 ${player.coins}" to "العملات",
+                        "🗺️ ${player.adventureLevel - 1}/210" to "مستويات منجزة",
+                        "🔥 ${player.streak}" to "أفضل متتالية"
+                    )
+                )
             }
         }
 
@@ -77,7 +80,7 @@ fun HomeScreen(
 
         // بطاقات الأنماط
         ModeCard(
-            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة × 3 مستويات × 10 أسئلة — أسئلة متنوعة: اختيار، فراغ، ترتيب وتصنيف",
+            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة × 6 مستويات × 10 أسئلة — اختيار، فراغ، ترتيب وتصنيف بالسحب",
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
         ModeCard(
@@ -101,13 +104,33 @@ fun HomeScreen(
     }
 }
 
+/** شبكة إحصاءات متناسقة: صفان × عمودان متساويان العرض */
 @Composable
-private fun StatChip(text: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E)),
-        modifier = Modifier
-    ) {
-        Text(text, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+private fun StatGrid(stats: List<Pair<String, String>>) {
+    Column(Modifier.fillMaxWidth()) {
+        stats.chunked(2).forEach { row ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                row.forEach { (value, label) ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E)),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(value, color = Color(0xFFFFD54F), fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(2.dp))
+                            Text(label, color = Color(0xFF9FA8DA), fontSize = 10.sp, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

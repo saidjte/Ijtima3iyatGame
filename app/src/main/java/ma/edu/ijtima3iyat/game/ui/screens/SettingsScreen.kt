@@ -203,7 +203,7 @@ fun AboutScreen(onExit: () -> Unit) {
     ) {
         Text("🎓", fontSize = 60.sp, modifier = Modifier.pulse(1f, 1.1f, 1200))
         Text("مغامرة الاجتماعيات", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("الإصدار 1.4", color = Color(0xFF9FA8DA), fontSize = 13.sp)
+        Text("الإصدار 1.6", color = Color(0xFF9FA8DA), fontSize = 13.sp)
         Spacer(Modifier.height(20.dp))
 
         // نبذة عن التطبيق
@@ -217,7 +217,7 @@ fun AboutScreen(onExit: () -> Unit) {
                 Text(
                     "تطبيق تعليمي تفاعلي لتلاميذ السنة الثالثة من التعليم الثانوي الإعدادي، " +
                     "يحوّل ملخصات دروس الاجتماعيات (تاريخ، جغرافيا، تربية على المواطنة) إلى خمس مغامرات لعوب: " +
-                    "خريطة مغامرة من 35 مرحلة، تحدي سريع بالأسئلة المتعددة، وضع البرق صح/خطأ، مبارزة لاعبين على نفس الجهاز، ومطابقة المصطلحات. " +
+                    "خريطة مغامرة من 35 مرحلة و6 مستويات لكل مرحلة، تحدي سريع بالأسئلة المتعددة، وضع البرق صح/خطأ، مبارزة لاعبين على نفس الجهاز، ومطابقة المصطلحات. " +
                     "كل سؤال يعرض تفسيراً تربوياً بعد الإجابة، والتقدم (النقاط والمستوى والعملات) محفوظ تلقائياً على الجهاز.",
                     color = Color(0xFFE8EAF6), fontSize = 13.sp, lineHeight = 22.sp, textAlign = TextAlign.Start
                 )
@@ -243,6 +243,29 @@ fun AboutScreen(onExit: () -> Unit) {
                     color = Color(0xFF9FA8DA), fontSize = 12.sp, textAlign = TextAlign.Center
                 )
             }
+                Spacer(Modifier.height(10.dp))
+                // v1.6: زر الموقع الرسمي للمؤسسة
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                OutlinedButton(
+                    onClick = {
+                        SoundManager.play(SoundManager.Sfx.CLICK)
+                        try {
+                            ctx.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://abdelkrimelkhattabisafi.blogspot.com")
+                                )
+                            )
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            // لا متصفح متوفر على الجهاز: نتجاهل بهدوء
+                        }
+                    },
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFD54F)),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("🌐 الموقع الرسمي للمؤسسة", color = Color(0xFFFFD54F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
         }
 
         Spacer(Modifier.height(14.dp))

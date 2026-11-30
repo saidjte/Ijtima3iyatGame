@@ -136,7 +136,11 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                     onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         onFinished(pairs.size, attempts, xpGain, xpGain / 2)
-                    }
+                    },
+                    shareText = "🧠 مغامرة الاجتماعيات — مطابقة المصطلحات\n" +
+                        "طابقت ${pairs.size} أزواجاً من ${pairs.size + attempts} محاولة\n" +
+                        (if (perfect) "ذاكرة حديدية! 🔥" else "أداء جيد 👏") +
+                        "\nجرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
             ConfettiOverlay(trigger = 1)
