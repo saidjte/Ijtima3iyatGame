@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- إذن الاهتزاز: بدونه يرمي Android 8+ استثناء SecurityException عند كل إجابة خاطئة
+         (السبب الحقيقي لانغلاق التطبيق المتبلّغ عنه) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- فتح الموقع الرسمي للمؤسسة من صفحة «حول» -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Ijtima3iyat">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Ijtima3iyat">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- مزوّد الملفات لمشاركة بطاقة النتيجة كصورة (v1.7) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="ma.edu.ijtima3iyat.game.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths" />
+        </provider>
+    </application>
+
+</manifest>

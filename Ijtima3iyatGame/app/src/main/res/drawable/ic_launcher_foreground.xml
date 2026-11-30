@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- v1.7: مقدمة الأيقونة — كتاب مفتوح + نجمة ذهبية + مسار مغامرة -->
+    <!-- الكتاب المفتوح: صفحتان كريميتان بإطار ذهبي -->
+    <path android:fillColor="#FFF8E1" android:strokeColor="#FFB300" android:strokeWidth="1.5"
+        android:pathData="M22,46 L52,38 L52,78 L22,86 Z"/>
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FFB300" android:strokeWidth="1.5"
+        android:pathData="M86,46 L56,38 L56,78 L86,86 Z"/>
+    <!-- خطوط النص -->
+    <path android:strokeColor="#90A4AE" android:strokeWidth="2.2"
+        android:pathData="M29,54 L46,48.5 M29,62 L46,56.5 M29,70 L46,64.5 M62,48.5 L79,54 M62,56.5 L79,62 M62,64.5 L79,70"/>
+    <!-- مسار المغامرة المتعرج -->
+    <path android:strokeColor="#7C4DFF" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M54,66 C46,50 38,44 46,34 C52,27 50,20 54,16"/>
+    <!-- نقاط المسار -->
+    <path android:fillColor="#FFD54F" android:pathData="M54,66 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"/>
+    <path android:fillColor="#FFD54F" android:pathData="M46,34 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"/>
+    <!-- النجمة الذهبية -->
+    <path android:fillColor="#FFD54F" android:strokeColor="#FF8F00" android:strokeWidth="1"
+        android:pathData="M54,8 L56.5,15 L64,15 L58,20 L60.5,27.5 L54,22.5 L47.5,27.5 L50,20 L44,15 L51.5,15 Z"/>
+    <!-- شرارات -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M30,24 L30,30 M27,27 L33,27 M78,30 L78,36 M75,33 L81,33"/>
+</vector>
