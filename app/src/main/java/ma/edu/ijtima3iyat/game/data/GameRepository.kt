@@ -10,7 +10,8 @@ import android.content.SharedPreferences
 data class PlayerState(
     val xp: Int = 0,
     val coins: Int = 0,
-    val adventureStage: Int = 1,      // أعلى مرحلة مفتوحة في المغامرة (1..35)
+    val adventureStage: Int = 1,      // أعلى مرحلة مفتوحة (1..35)
+    val adventureLevel: Int = 1,      // أعلى مستوى مفتوح عبر كل المراحل (1..105) — v1.5
     val bestQuickScore: Int = 0,
     val bestBlitzScore: Int = 0,
     val bestDuelWins: Int = 0,
@@ -29,6 +30,7 @@ object GameRepository {
     private const val K_XP = "xp"
     private const val K_COINS = "coins"
     private const val K_STAGE = "stage"
+    private const val K_LEVEL = "level_adv"
     private const val K_QUICK = "quick"
     private const val K_BLITZ = "blitz"
     private const val K_DUEL = "duel"
@@ -48,6 +50,7 @@ object GameRepository {
             xp = p.getInt(K_XP, 0),
             coins = p.getInt(K_COINS, 0),
             adventureStage = p.getInt(K_STAGE, 1),
+            adventureLevel = p.getInt(K_LEVEL, 1),
             bestQuickScore = p.getInt(K_QUICK, 0),
             bestBlitzScore = p.getInt(K_BLITZ, 0),
             bestDuelWins = p.getInt(K_DUEL, 0),
@@ -61,6 +64,7 @@ object GameRepository {
             .putInt(K_XP, s.xp)
             .putInt(K_COINS, s.coins)
             .putInt(K_STAGE, s.adventureStage)
+            .putInt(K_LEVEL, s.adventureLevel)
             .putInt(K_QUICK, s.bestQuickScore)
             .putInt(K_BLITZ, s.bestBlitzScore)
             .putInt(K_DUEL, s.bestDuelWins)
@@ -93,6 +97,7 @@ object GameRepository {
             .putInt(K_XP, 0)
             .putInt(K_COINS, 0)
             .putInt(K_STAGE, 1)
+            .putInt(K_LEVEL, 1)
             .putInt(K_QUICK, 0)
             .putInt(K_BLITZ, 0)
             .putInt(K_DUEL, 0)

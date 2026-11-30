@@ -266,23 +266,6 @@ fun AboutScreen(onExit: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        // المصدر العلمي
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("📚 المصدر العلمي", color = Color(0xFFFFD54F), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "ملخصات الأستاذ محمد البوهاليل — مقرر منار الاجتماعيات",
-                    color = Color(0xFFE8EAF6), fontSize = 13.sp, textAlign = TextAlign.Center
-                )
-            }
-        }
-
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = onExit,

@@ -74,8 +74,13 @@ object SoundManager {
         val ctx = appContext ?: return
         if (!GameRepository.vibrateOn(ctx)) return
         val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-        if (vibrator.hasVibrator()) {
+        if (!vibrator.hasVibrator()) return
+        // VibrationEffect متوفر منذ Android 8 (API 26)؛ الأقدم يستعمل الاهتزاز التقليدي
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(ms)
         }
     }
 
@@ -84,9 +89,13 @@ object SoundManager {
         val ctx = appContext ?: return
         if (!GameRepository.vibrateOn(ctx)) return
         val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-        if (vibrator.hasVibrator()) {
-            val pattern = longArrayOf(0, 50, 80, 50)
+        if (!vibrator.hasVibrator()) return
+        val pattern = longArrayOf(0, 50, 80, 50)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(pattern, -1)
         }
     }
 

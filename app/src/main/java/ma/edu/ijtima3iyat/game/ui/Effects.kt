@@ -25,31 +25,14 @@ import kotlin.random.Random
  * - توهج نيوني
  */
 
-// 1) تدرج خلفي حيوي (ألوان اللعبة)
+// 1) خلفية ثابتة هادئة (v1.5): تدرج عمودي ساكن — التغير المستمر كان مزعجاً للمستخدم
 fun Modifier.animatedGameBackground(): Modifier = composed {
-    val infinite = rememberInfiniteTransition(label = "bg")
-    val shift by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(12000, easing = LinearEasing)
+    background(
+        Brush.verticalGradient(
+            listOf(Color(0xFF0F1424), Color(0xFF1A237E), Color(0xFF311B92))
         )
     )
-    val from = listOf(Color(0xFF0F1424), Color(0xFF1A237E), Color(0xFF311B92))
-    val to = listOf(Color(0xFF311B92), Color(0xFF0F1424), Color(0xFF1A237E))
-    val blended = List(from.size) { i ->
-        lerpColor(from[i], to[i], shift)
-    }
-    background(
-        Brush.linearGradient(blended)
-    )
 }
-
-private fun lerpColor(c1: Color, c2: Color, t: Float) = Color(
-    red = c1.red + (c2.red - c1.red) * t,
-    green = c1.green + (c2.green - c1.green) * t,
-    blue = c1.blue + (c2.blue - c1.blue) * t,
-    alpha = 1f
-)
 
 // 2) نبض لاهث (تنبيه/تحفيز)
 fun Modifier.pulse(minScale: Float = 1f, maxScale: Float = 1.15f, period: Int = 900): Modifier = composed {

@@ -65,7 +65,7 @@ fun HomeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatChip("⭐ ${player.xp} XP")
                     StatChip("🪙 ${player.coins}")
-                    StatChip("🗺️ ${player.adventureStage - 1}/35")
+                    StatChip("🗺️ ${player.adventureLevel - 1}/105 مستوى")
                     StatChip("🔥 ${player.streak}")
                 }
             }
@@ -77,7 +77,7 @@ fun HomeScreen(
 
         // بطاقات الأنماط
         ModeCard(
-            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة عبر دروس المقرر، 3 قلوب وملخص للدرس بعد كل مرحلة",
+            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة × 3 مستويات × 10 أسئلة — أسئلة متنوعة: اختيار، فراغ، ترتيب وتصنيف",
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
         ModeCard(
@@ -97,11 +97,6 @@ fun HomeScreen(
             gradient = listOf(Color(0xFFFFD54F), Color(0xFF8D6E63)), onClick = onPlayMatch
         )
 
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "📚 المصدر: ملخصات الأستاذ محمد البوهاليل — مقرر منار الاجتماعيات",
-            color = Color(0xFF7986CB), fontSize = 11.sp, textAlign = TextAlign.Center
-        )
         Spacer(Modifier.height(20.dp))
     }
 }

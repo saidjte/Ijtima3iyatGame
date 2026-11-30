@@ -2,7 +2,6 @@ package ma.edu.ijtima3iyat.game.data
 
 /**
  * بنك أسئلة مادة الاجتماعيات - السنة الثالثة إعدادي (المغرب)
- * مستخرج حرفياً من ملخصات الأستاذ محمد البوهاليل (وفق مقرر منار الاجتماعيات)
  * الأنماط: اختيار من متعدد (QCM)، صح/خطأ (TrueFalse)، مطابقة المصطلحات (MatchingPair)
  */
 
@@ -30,6 +29,41 @@ data class Question(
     val correctIndex: Int,         // مؤشر الجواب الصحيح
     val explanation: String,       // تفسير مبسط بعد الإجابة
     val type: QuestionType = QuestionType.MCQ
+)
+
+/** نمط إكمال الفراغ: جملة بها فراغ وكلمة تُسحب لموضعها */
+data class FillBlank(
+    val id: Int,
+    val component: Component,
+    val lessonName: String,
+    val difficulty: Difficulty,
+    val sentence: String,          // جملة تحتوي «...» مكان الفراغ
+    val answer: String,            // الكلمة الصحيحة
+    val distractors: List<String>,// خيارات خاطئة
+    val explanation: String
+)
+
+/** نمط السحب والإفلات — ترتيب أحداث زمنياً */
+data class OrderItem(
+    val id: Int,
+    val component: Component,
+    val lessonName: String,
+    val difficulty: Difficulty,
+    val title: String,            // عنوان المهمة
+    val items: List<String>,       // العناصر بالترتيب الصحيح
+    val explanation: String
+)
+
+/** نمط السحب والإفلات — تصنيف عناصر في سلات */
+data class SortItem(
+    val id: Int,
+    val component: Component,
+    val lessonName: String,
+    val difficulty: Difficulty,
+    val title: String,            // عنوان المهمة
+    val categories: List<String>, // السلات
+    val answer: Map<String, List<String>>, // السلة → عناصرها
+    val explanation: String
 )
 
 enum class QuestionType { MCQ, TRUE_FALSE }
@@ -1164,20 +1198,67 @@ object QuestionBank {
         java.util.Collections.shuffle(this as MutableList<T>, java.util.Random(System.nanoTime()))
     }
 
-    fun byComponent(comp: Component): List<Question> = questions.filter { it.component == comp }
+    fun byComponent(comp: Component): List<Question> = allQuestions.filter { it.component == comp }
+
+    // إجمالي بنك الأسئلة: المؤلَّفة + المولّدة آلياً من المصطلحات (اتجاهان + صح/خطأ)
+    val allQuestions: List<Question> by lazy {
+        questions + QuestionBankExtra.questions + generatedFromTerms()
+    }
 
     fun randomQuiz(count: Int = 10, comp: Component? = null): List<Question> {
-        val pool = (if (comp != null) byComponent(comp) else questions).shuffled()
+        val pool = (if (comp != null) allQuestions.filter { it.component == comp } else allQuestions).shuffled()
         return pool.take(count)
     }
 
-    fun randomTrueFalse(count: Int = 12): List<Question> = trueFalse.shuffled().take(count)
+    /**
+     * مولّد آلي: من كل TermPair (مصطلح + تعريف) نبني:
+     * 1) QCM «ما تعريف المصطلح X؟» (4 اختيارات: تعريفات صحيحة/خاطئة من نفس المكون)
+     * 2) QCM «المصطلح الذي يعنيه هذا التعريف» (عكس الاتجاه)
+     * 3) صح/خطأ «X هو: [التعريف الصحيح]» أو تعريف خاطئ
+     * 4) QCM «أي مصطلح يناسب هذا التعريف؟» — بالمصطلح كخيارات
+     * => ~4 أسئلة لكل مصطلح من 69 مصطلحاً
+     */
+    private fun generatedFromTerms(): List<Question> {
+        val out = mutableListOf<Question>()
+        termPairs.forEachIndexed { idx, pair ->
+            val sameComp = termPairs.filter { it.component == pair.component && it.id != pair.id }
+            if (sameComp.size < 3) return@forEachIndexed
+            val three = sameComp.shuffled().take(3)
+            val id = 1000 + idx * 10
+            // 1) اتجاه مصطلح → تعريف
+            val defs = (three.map { it.definition } + pair.definition).shuffled()
+            out.add(Question(id, pair.component, "المصطلحات: ${pair.component.label}", Difficulty.EASY,
+                "ما تعريف «${pair.term}»؟", defs, defs.indexOf(pair.definition),
+                "${pair.term}: ${pair.definition}"))
+            // 2) اتجاه تعريف → مصطلح
+            val terms = (three.map { it.term } + pair.term).shuffled()
+            out.add(Question(id + 1, pair.component, "المصطلحات: ${pair.component.label}", Difficulty.MEDIUM,
+                "المصطلح الذي يوافق هذا التعريف: «${pair.definition}» هو:", terms, terms.indexOf(pair.term),
+                "${pair.term}: ${pair.definition}"))
+            // 3) صح/خطأ
+            val useTrue = java.util.Random(id.toLong()).nextBoolean()
+            val shownDef = if (useTrue) pair.definition else three.first().definition
+            out.add(Question(id + 2, pair.component, "المصطلحات: ${pair.component.label}", Difficulty.EASY,
+                "«${pair.term}» يعني: ${shownDef}", listOf("صحيح", "خطأ"),
+                if (useTrue) 0 else 1, "${pair.term}: ${pair.definition}",
+                QuestionType.TRUE_FALSE))
+            // 4) ملء تعريف ناقص (QCM باختيارات مصطلحات)
+            val mixed = (three.map { it.term } + pair.term).shuffled()
+            out.add(Question(id + 3, pair.component, "المصطلحات: ${pair.component.label}", Difficulty.HARD,
+                "التعريف «${pair.definition.take(60)}...» يخص المصطلح:", mixed, mixed.indexOf(pair.term),
+                "${pair.term}: ${pair.definition}"))
+        }
+        return out
+    }
+
+    fun randomTrueFalse(count: Int = 12): List<Question> =
+        (trueFalse + allQuestions.filter { it.type == QuestionType.TRUE_FALSE }).shuffled().take(count)
 
     /** إحصائيات البنك */
     fun stats(): String {
-        val byComp = questions.groupBy { it.component }
+        val byComp = allQuestions.groupBy { it.component }
         return buildString {
-            appendLine("إجمالي الأسئلة: ${questions.size} سؤال اختيار من متعدد")
+            appendLine("إجمالي الأسئلة (مع المولّدة آلياً): ${allQuestions.size}")
             appendLine("أسئلة صح/خطأ: ${trueFalse.size}")
             appendLine("مصطلحات المطابقة: ${termPairs.size}")
             appendLine("الدروس المغطاة: ${lessons.size}")
