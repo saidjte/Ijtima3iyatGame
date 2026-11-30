@@ -35,6 +35,13 @@ object GameRepository {
     private const val K_MATCH = "match"
     private const val K_STREAK = "streak"
 
+    // إعدادات المستخدم: الأصوات والاهتزاز (مشتركة لكل الأنماط)
+    private const val K_SOUND = "sound_on"
+    private const val K_VIBRATE = "vibrate_on"
+
+    /** حالة ابتدائية نظيفة — تُستعمل عند «إعادة تعيين التقدم» */
+    fun defaultPlayer(): PlayerState = PlayerState()
+
     fun load(context: Context): PlayerState {
         val p: SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return PlayerState(
@@ -59,6 +66,38 @@ object GameRepository {
             .putInt(K_DUEL, s.bestDuelWins)
             .putInt(K_MATCH, s.matchedBest)
             .putInt(K_STREAK, s.streak)
+            .apply()
+    }
+
+    // ====== إعدادات الأصوات والاهتزاز ======
+
+    fun soundOn(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_SOUND, true)
+
+    fun setSoundOn(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(K_SOUND, on).apply()
+    }
+
+    fun vibrateOn(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_VIBRATE, true)
+
+    fun setVibrateOn(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(K_VIBRATE, on).apply()
+    }
+
+    /** إعادة تعيين التقدم: كل النقاط والمراحل والسجلات — الإعدادات تبقى كما هي */
+    fun resetProgress(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(K_XP, 0)
+            .putInt(K_COINS, 0)
+            .putInt(K_STAGE, 1)
+            .putInt(K_QUICK, 0)
+            .putInt(K_BLITZ, 0)
+            .putInt(K_DUEL, 0)
+            .putInt(K_MATCH, 0)
+            .putInt(K_STREAK, 0)
             .apply()
     }
 }

@@ -1,6 +1,8 @@
 package ma.edu.ijtima3iyat.game.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -93,31 +95,49 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
 
     if (finished) {
         val perfect = attempts <= 8
-        LaunchedEffect(Unit) { SoundManager.play(if (perfect) SoundManager.Sfx.WIN else SoundManager.Sfx.LEVELUP) }
+        LaunchedEffect(Unit) {
+            SoundManager.play(if (perfect) SoundManager.Sfx.WIN else SoundManager.Sfx.LEVELUP)
+            SoundManager.vibrateVictory()
+        }
         val xpGain = 60 + (12 - attempts).coerceAtLeast(0) * 5
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("🧠 أتقنت المصطلحات!", fontSize = 34.sp)
-                Spacer(Modifier.height(14.dp))
-                Text("أكملت ${pairs.size} أزواج في $attempts محاولة", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (perfect) "⭐⭐⭐⭐⭐ ذاكرة حديدية!" else if (attempts <= 12) "⭐⭐⭐⭐ جيد جداً" else "⭐⭐⭐ جيد",
-                    color = Color(0xFFFFD54F), fontSize = 20.sp
-                )
-                Spacer(Modifier.height(30.dp))
-                Button(
-                    onClick = {
+                ResultBoard(
+                    emoji = "🧠",
+                    title = "أتقنت المصطلحات!",
+                    subtitle = "أكملت ${pairs.size} أزواج في $attempts محاولة",
+                    stars = when {
+                        attempts <= 8 -> 5
+                        attempts <= 10 -> 4
+                        attempts <= 12 -> 3
+                        else -> 2
+                    },
+                    stats = listOf(
+                        "${pairs.size}" to "أزواج مطابقة",
+                        "$attempts" to "محاولات",
+                        "$xpGain" to "مكسب الخبرة XP",
+                        "${xpGain / 2}" to "عملات مكتسبة"
+                    ),
+                    success = true,
+                    extraContent = {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (perfect) "ذاكرة حديدية!" else if (attempts <= 12) "أداء جيد جداً" else "أداء جيد",
+                            color = Color(0xFFFFD54F), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    primaryLabel = "💾 احتسب النتائج والرجوع",
+                    onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         onFinished(pairs.size, attempts, xpGain, xpGain / 2)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text("💾 احتسب النتائج والرجوع") }
+                    }
+                )
             }
             ConfettiOverlay(trigger = 1)
         }

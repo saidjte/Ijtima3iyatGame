@@ -1,14 +1,18 @@
 package ma.edu.ijtima3iyat.game.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -75,6 +79,110 @@ fun XpBar(level: Int, progress: Int, coins: Int, modifier: Modifier = Modifier) 
     }
 }
 
+// ============ لوحة النتائج الموحّدة (تصميم جديد v1.4) ============
+
+/**
+ * لوحة نتائج أنيقة مشتركة بين كل الأنماط:
+ * - ترويسة كبيرة متدرجة بلون النتيجة (فوز أخضر/خسارة أحمر)
+ * - النجوم حسب الأداء
+ * - شبكة إحصاءات (نقاط، مكسب XP، عملات، أفضل متتالية)
+ * - بطاقة المحتوى الإضافي (ملخص الدرس في المغامرة مثلاً)
+ */
+@Composable
+fun ResultBoard(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    stars: Int,                     // 0..5
+    stats: List<Pair<String, String>>, // (القيمة، التسمية)
+    success: Boolean,
+    extraContent: @Composable ColumnScope.() -> Unit = {},
+    primaryLabel: String,
+    onPrimary: () -> Unit
+) {
+    val headerColors = if (success)
+        listOf(Color(0xFF00BFA5), Color(0xFF00695C))
+    else
+        listOf(Color(0xFFEF5350), Color(0xFFB71C1C))
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // الترويسة المتدرجة
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(headerColors))
+                .padding(vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(emoji, fontSize = 44.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            // النجوم: الممتلئة بالذهبي والفارغة باهتة
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(5) { i ->
+                    Text(
+                        if (i < stars) "⭐" else "☆",
+                        fontSize = 26.sp,
+                        color = if (i < stars) Color(0xFFFFD54F) else Color(0xFF546E7A)
+                    )
+                }
+            }
+        }
+
+        // شبكة الإحصاءات: عمودان
+        Column(Modifier.padding(18.dp)) {
+            stats.chunked(2).forEach { rowItems ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    rowItems.forEach { (value, label) ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(value, color = Color(0xFFFFD54F), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(2.dp))
+                                Text(label, color = Color(0xFF9FA8DA), fontSize = 11.sp, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    // تعبئة الصف إن كان عدد الإحصاءات فردياً
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            extraContent()
+        }
+    }
+
+    Spacer(Modifier.height(18.dp))
+    Button(
+        onClick = onPrimary,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (success) Color(0xFF00BFA5) else Color(0xFF7C4DFF)
+        ),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+    ) {
+        Text(primaryLabel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 // شارات المراحل في المغامرة (قابلة للنقر لاختيار المرحلة) — كبيرة ومريحة للمس
 @Composable
 fun StageBadge(
@@ -100,7 +208,7 @@ fun StageBadge(
     ) { onClick() } else modifier
     Card(
         colors = CardDefaults.cardColors(containerColor = bg),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = base
     ) {
         // ارتفاع أكبر (64dp) وعرض كامل العمود — هدف لمس واضح للإصبع

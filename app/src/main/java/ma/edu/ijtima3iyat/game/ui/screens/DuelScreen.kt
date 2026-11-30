@@ -139,44 +139,30 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
         }
         LaunchedEffect(Unit) {
             SoundManager.play(if (winner != 0) SoundManager.Sfx.WIN else SoundManager.Sfx.TURN)
+            if (winner != 0) SoundManager.vibrateVictory()
             onFinished(winner)
         }
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    when (winner) {
-                        1 -> "🏆 فاز $winnerName!"
-                        2 -> "🏆 فاز $winnerName!"
-                        else -> "🤝 تعادل!"
-                    },
-                    fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                    color = if (winner == 1) Color(0xFFEF5350) else if (winner == 2) Color(0xFF42A5F5) else Color.White,
-                    textAlign = TextAlign.Center
+                ResultBoard(
+                    emoji = if (winner != 0) "🏆" else "🤝",
+                    title = if (winner != 0) "فاز $winnerName!" else "تعادل شريف!",
+                    subtitle = "مبارزة 10 أسئلة بين ${name1()} و${name2()}",
+                    stars = 3,
+                    stats = listOf(
+                        "$p1Score" to "${name1()} 🔴",
+                        "$p2Score" to "${name2()} 🔵",
+                        "${p1Score + p2Score}" to "مجموع النقاط",
+                        "10" to "عدد الأسئلة"
+                    ),
+                    success = winner != 0,
+                    primaryLabel = "⬅ رجوع للقائمة",
+                    onPrimary = { SoundManager.play(SoundManager.Sfx.CLICK); onExit() }
                 )
-                Spacer(Modifier.height(16.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640))) {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${name1()} 🔴", color = Color(0xFFEF5350), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-                            Text("$p1Score ⭐", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text("—", color = Color(0xFF9FA8DA))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${name2()} 🔵", color = Color(0xFF42A5F5), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-                            Text("$p2Score ⭐", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(30.dp))
-                Button(
-                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onExit() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text("⬅ رجوع للقائمة") }
             }
             ConfettiOverlay(trigger = 1)
         }
@@ -207,7 +193,7 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
             if (timeLeft == 0 && selected == -1) {
                 selected = -2
                 shakeFlag = true
-                SoundManager.play(SoundManager.Sfx.WRONG)
+                SoundManager.play(SoundManager.Sfx.WRONG); SoundManager.vibrate(60)
             }
         }
     }
@@ -298,7 +284,7 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                             confettiTrigger++
                         } else {
                             shakeFlag = true
-                            SoundManager.play(SoundManager.Sfx.WRONG)
+                            SoundManager.play(SoundManager.Sfx.WRONG); SoundManager.vibrate(60)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = bg),

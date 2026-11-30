@@ -3,22 +3,28 @@ package ma.edu.ijtima3iyat.game.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.VibrationEffect
+import android.os.Vibrator
 import ma.edu.ijtima3iyat.game.R
+import ma.edu.ijtima3iyat.game.data.GameRepository
 
 /**
  * مدير المؤثرات الصوتية - SoundPool للنقر والإجابات والفوز
  * أصوات synth توليدية (بدون ملفات خارجية) لتحفيز المتعلم
+ * + اهتزاز خفيف عند الخطأ (إن فعّله المستخدم في الإعدادات)
  */
 object SoundManager {
     private var soundPool: SoundPool? = null
     private var ready = false
     private val ids = mutableMapOf<Sfx, Int>()
     private val loaded = mutableSetOf<Int>()   // أصوات اكتمل تحميلها فعلاً
+    private var appContext: Context? = null
 
     enum class Sfx { CLICK, CORRECT, WRONG, TICK, WIN, LOSE, GAMEOVER, COIN, LEVELUP, WHOOSH, START, TURN }
 
     fun init(context: Context) {
         if (ready) return
+        appContext = context.applicationContext
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -48,12 +54,40 @@ object SoundManager {
         ready = true
     }
 
+    /** هل الأصوات مفعّلة في إعدادات المستخدم؟ (يُقرأ عند كل تشغيل ليُحترم فوراً) */
+    private fun soundEnabled(): Boolean {
+        val ctx = appContext ?: return true
+        return GameRepository.soundOn(ctx)
+    }
+
     fun play(sfx: Sfx, volume: Float = 1f) {
         if (!ready) return
+        if (!soundEnabled()) return          // المستخدم كتم الأصوات من الإعدادات
         val sampleId = ids[sfx] ?: return
         val isLoaded = synchronized(loaded) { loaded.contains(sampleId) }
         if (!isLoaded) return   // الصوت غير جاهز بعد؛ نتجاهل بدل تشغيله مقطوعاً
         soundPool?.play(sampleId, volume, volume, 1, 0, 1f)
+    }
+
+    /** اهتزاز قصير — يستدعى عند الخطأ والنصر إن فعّله المستخدم */
+    fun vibrate(ms: Long = 60) {
+        val ctx = appContext ?: return
+        if (!GameRepository.vibrateOn(ctx)) return
+        val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        if (vibrator.hasVibrator()) {
+            vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+    }
+
+    /** اهتزاز مزدوج للنصر */
+    fun vibrateVictory() {
+        val ctx = appContext ?: return
+        if (!GameRepository.vibrateOn(ctx)) return
+        val vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        if (vibrator.hasVibrator()) {
+            val pattern = longArrayOf(0, 50, 80, 50)
+            vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        }
     }
 
     fun release() {

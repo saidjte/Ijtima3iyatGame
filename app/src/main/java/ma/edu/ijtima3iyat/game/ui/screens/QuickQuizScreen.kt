@@ -76,33 +76,41 @@ fun QuickQuizScreen(
     if (phase == "result") {
         val xpGain = score
         val coinsGain = score / 2
-        LaunchedEffect(Unit) { SoundManager.play(if (correctCount >= 8) SoundManager.Sfx.WIN else SoundManager.Sfx.LOSE) }
+        LaunchedEffect(Unit) {
+            SoundManager.play(if (correctCount >= 8) SoundManager.Sfx.WIN else SoundManager.Sfx.LOSE)
+            if (correctCount >= 8) SoundManager.vibrateVictory() else SoundManager.vibrate(100)
+        }
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 val stars = when {
-                    correctCount >= 13 -> "⭐⭐⭐⭐⭐"
-                    correctCount >= 11 -> "⭐⭐⭐⭐"
-                    correctCount >= 8 -> "⭐⭐⭐"
-                    correctCount >= 5 -> "⭐⭐"
-                    else -> "⭐"
+                    correctCount >= 13 -> 5
+                    correctCount >= 11 -> 4
+                    correctCount >= 8 -> 3
+                    correctCount >= 5 -> 2
+                    else -> 1
                 }
-                Text(stars, fontSize = 44.sp)
-                Text("انتهى التحدي!", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(10.dp))
-                Text("النقاط: $score ⭐   صحيحة: $correctCount/15", color = Color(0xFFFFD54F), fontSize = 18.sp)
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = {
+                ResultBoard(
+                    emoji = if (correctCount >= 8) "⚡" else "🐢",
+                    title = if (correctCount >= 13) "أداء مذهل!" else if (correctCount >= 8) "أحسنت!" else "حاول مجدداً",
+                    subtitle = "صحيحة: $correctCount من 15 سؤالاً",
+                    stars = stars,
+                    stats = listOf(
+                        "$score" to "النقاط",
+                        "$correctCount/15" to "إجابات صحيحة",
+                        "$xpGain" to "مكسب الخبرة XP",
+                        "$bestStreak" to "أفضل متتالية"
+                    ),
+                    success = correctCount >= 8,
+                    primaryLabel = "💾 احتسب النتائج والرجوع",
+                    onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         onFinished(score, xpGain, coinsGain, bestStreak)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text("💾 احتسب النتائج والرجوع") }
+                    }
+                )
             }
             ConfettiOverlay(trigger = if (correctCount >= 8) 1 else 0)
         }
@@ -171,6 +179,7 @@ fun QuickQuizScreen(
                             streak = 0
                             shakeFlag = true
                             SoundManager.play(SoundManager.Sfx.WRONG)
+                            SoundManager.vibrate(60)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = bg),

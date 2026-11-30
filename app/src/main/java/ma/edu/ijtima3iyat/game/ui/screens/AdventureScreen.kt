@@ -142,8 +142,8 @@ fun AdventureScreen(
             ) {
                 Text(
                     if (player.adventureStage > QuestionBank.lessons.size) "🏆 أعد أي مرحلة للمراجعة"
-                    else "▶ العب المرحلة $targetStage: ${targetLesson.title}",
-                    fontSize = 15.sp, maxLines = 2
+                    else "▶ ابدأ المرحلة $targetStage",
+                    fontSize = 16.sp, maxLines = 1
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -152,49 +152,59 @@ fun AdventureScreen(
         return
     }
 
-    // مشهد النتيجة (منفصل تماماً عن مشهد اللعب)
+    // مشهد النتيجة (منفصل تماماً عن مشهد اللعب) — لوحة النتائج الجديدة v1.4
     if (phase == "result") {
         val passed = hearts > 0
         val xpGain = score
         val coinsGain = score / 2
+        val correctCount = quiz.size - (3 - hearts).coerceIn(0, quiz.size)
         LaunchedEffect(Unit) {
             if (passed) {
                 SoundManager.play(SoundManager.Sfx.WIN)
+                SoundManager.vibrateVictory()
                 onFinishedStage(currentStage, xpGain, coinsGain, bestStreak)
             } else {
                 SoundManager.play(SoundManager.Sfx.LOSE)
+                SoundManager.vibrate(120)
             }
         }
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(if (passed) "🎉 أحسنت!" else "💔 حاول من جديد", fontSize = 40.sp)
-                Spacer(Modifier.height(12.dp))
-                Text("نتيجتك: $score ⭐", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("القلوب المتبقية: ${"❤️".repeat(hearts.coerceAtLeast(0))}", fontSize = 20.sp)
-                Spacer(Modifier.height(16.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640))) {
-                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("📘 ملخص الدرس:", color = Color(0xFF9FA8DA), fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(6.dp))
-                        Text(lesson?.summary ?: "أنجزت كل المراحل! 🏆", color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center)
+                ResultBoard(
+                    emoji = if (passed) "🎉" else "💪",
+                    title = if (passed) "أحسنت! أنجزت المرحلة" else "استنفدت القلوب",
+                    subtitle = if (passed) "المرحلة $currentStage: ${lesson?.title ?: ""}" else "المرحلة $currentStage: ${lesson?.title ?: ""}",
+                    stars = ((correctCount * 5) / quiz.size.coerceAtLeast(1)).coerceIn(0, 5),
+                    stats = listOf(
+                        "$score" to "النقاط المكتسبة",
+                        "$xpGain" to "مكسب الخبرة XP",
+                        "${hearts.coerceAtLeast(0)}/3" to "القلوب المتبقية",
+                        "$bestStreak" to "أفضل متتالية"
+                    ),
+                    success = passed,
+                    extraContent = {
+                        // ملخص الدرس التعليمي بعد كل مرحلة
                         Spacer(Modifier.height(8.dp))
-                        Text("🔑 ${lesson?.keyTerms?.joinToString(" • ") ?: "أكملت المقرر كاملاً"}", color = Color(0xFFFFD54F), fontSize = 12.sp, textAlign = TextAlign.Center)
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = {
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E))) {
+                            Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("📘 ملخص الدرس", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(Modifier.height(6.dp))
+                                Text(lesson?.summary ?: "أنجزت كل المراحل! 🏆", color = Color.White, fontSize = 13.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+                                Spacer(Modifier.height(8.dp))
+                                Text("🔑 ${lesson?.keyTerms?.joinToString(" • ") ?: "أكملت المقرر كاملاً"}", color = Color(0xFFFFD54F), fontSize = 11.sp, textAlign = TextAlign.Center)
+                            }
+                        }
+                    },
+                    primaryLabel = "↩ رجوع إلى الخريطة",
+                    onPrimary = {
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         phase = "map"
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C4DFF)),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text("↩ رجوع إلى الخريطة") }
+                    }
+                )
             }
             ConfettiOverlay(trigger = if (passed) 1 else 0)
         }
@@ -221,6 +231,7 @@ fun AdventureScreen(
             hearts--
             shakeFlag = true
             SoundManager.play(SoundManager.Sfx.WRONG)
+            SoundManager.vibrate(60)
         }
     }
 
@@ -271,6 +282,7 @@ fun AdventureScreen(
                             runStreak = 0
                             shakeFlag = true
                             SoundManager.play(SoundManager.Sfx.WRONG)
+                            SoundManager.vibrate(60)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = bg),

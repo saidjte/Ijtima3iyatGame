@@ -61,22 +61,41 @@ fun TrueFalseBlitzScreen(
 
     if (phase == "result") {
         val xpGain = score
-        LaunchedEffect(Unit) { SoundManager.play(if (correct >= 8) SoundManager.Sfx.WIN else SoundManager.Sfx.LOSE) }
+        LaunchedEffect(Unit) {
+            SoundManager.play(if (correct >= 8) SoundManager.Sfx.WIN else SoundManager.Sfx.LOSE)
+            if (correct >= 8) SoundManager.vibrateVictory() else SoundManager.vibrate(100)
+        }
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
-                Modifier.fillMaxSize().padding(24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(if (correct >= 10) "🔥 أسرع من البرق!" else if (correct >= 6) "⚡ أداء جيد" else "🐢 حاول مجدداً", fontSize = 36.sp)
-                Spacer(Modifier.height(10.dp))
-                Text("النقاط: $score ⭐   صحيحة: $correct/12", color = Color(0xFFFFD54F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(30.dp))
-                Button(
-                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onFinished(score, correct, xpGain, xpGain / 2, bestCombo) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00BFA5)),
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) { Text("💾 احتسب النتائج والرجوع") }
+                val stars = when {
+                    correct >= 11 -> 5
+                    correct >= 9 -> 4
+                    correct >= 8 -> 3
+                    correct >= 6 -> 2
+                    else -> 1
+                }
+                ResultBoard(
+                    emoji = if (correct >= 10) "🔥" else if (correct >= 6) "⚡" else "🐢",
+                    title = if (correct >= 10) "أسرع من البرق!" else if (correct >= 6) "أداء جيد" else "حاول مجدداً",
+                    subtitle = "صحيحة: $correct من 12 عبارة",
+                    stars = stars,
+                    stats = listOf(
+                        "$score" to "النقاط",
+                        "$correct/12" to "إجابات صحيحة",
+                        "$xpGain" to "مكسب الخبرة XP",
+                        "$bestCombo" to "أفضل كومبو"
+                    ),
+                    success = correct >= 8,
+                    primaryLabel = "💾 احتسب النتائج والرجوع",
+                    onPrimary = {
+                        SoundManager.play(SoundManager.Sfx.CLICK)
+                        onFinished(score, correct, xpGain, xpGain / 2, bestCombo)
+                    }
+                )
             }
             ConfettiOverlay(trigger = if (correct >= 8) 1 else 0)
         }
@@ -97,7 +116,7 @@ fun TrueFalseBlitzScreen(
         if (timeLeft == 0 && answered == null) {
             answered = -1
             shakeFlag = true
-            SoundManager.play(SoundManager.Sfx.WRONG)
+            SoundManager.play(SoundManager.Sfx.WRONG); SoundManager.vibrate(60)
         }
     }
 
@@ -131,7 +150,7 @@ fun TrueFalseBlitzScreen(
                         } else {
                             combo = 0
                             shakeFlag = true
-                            SoundManager.play(SoundManager.Sfx.WRONG)
+                            SoundManager.play(SoundManager.Sfx.WRONG); SoundManager.vibrate(60)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
@@ -150,7 +169,7 @@ fun TrueFalseBlitzScreen(
                         } else {
                             combo = 0
                             shakeFlag = true
-                            SoundManager.play(SoundManager.Sfx.WRONG)
+                            SoundManager.play(SoundManager.Sfx.WRONG); SoundManager.vibrate(60)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),

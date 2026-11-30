@@ -28,7 +28,9 @@ fun HomeScreen(
     onPlayQuick: () -> Unit,
     onPlayBlitz: () -> Unit,
     onPlayDuel: () -> Unit,
-    onPlayMatch: () -> Unit
+    onPlayMatch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     Column(
         Modifier
@@ -38,6 +40,15 @@ fun HomeScreen(
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // صف الأزرار العلوية: الإعدادات + حول
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            IconButton(onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onOpenSettings() }) {
+                Text("⚙️", fontSize = 24.sp)
+            }
+            IconButton(onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onOpenAbout() }) {
+                Text("ℹ️", fontSize = 24.sp)
+            }
+        }
         // ترويسة البروفايل
         Card(
             colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)),
