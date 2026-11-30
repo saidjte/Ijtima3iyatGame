@@ -1,2 +1,5 @@
 skills/
 node_modules/
+scripts/create_release_*
+*.apk
+*.zip
