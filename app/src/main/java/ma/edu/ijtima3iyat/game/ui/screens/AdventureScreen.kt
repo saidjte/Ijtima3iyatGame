@@ -64,7 +64,8 @@ fun AdventureScreen(
                 columns = GridCells.Fixed(5),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().height(420.dp)
+                // ارتفاع كافٍ للشارات المكبّرة (64dp لكل صف): 7 صفوف × 74dp ≈ 518dp
+                modifier = Modifier.fillMaxWidth().height(540.dp)
             ) {
                 items(QuestionBank.lessons) { ls ->
                     val cleared = ls.id < player.adventureStage
@@ -123,13 +124,14 @@ fun AdventureScreen(
             Button(
                 onClick = {
                     SoundManager.play(SoundManager.Sfx.START)
-                    // أسئلة المرحلة: من نفس الدرس إن توفرت، وإلا فمن نفس المكون
+                    // أسئلة المرحلة: من نفس الدرس إن توفرت، وإلا فمن نفس المكون — مع خلط الخيارات
                     val questions = run {
                         val byLesson = QuestionBank.questions.filter {
                             it.component == targetLesson.component && it.lessonName == targetLesson.title
                         }
-                        if (byLesson.size >= 5) byLesson.shuffled().take(5)
+                        val picked = if (byLesson.size >= 5) byLesson.shuffled().take(5)
                         else QuestionBank.questions.filter { it.component == targetLesson.component }.shuffled().take(5)
+                        picked.withShuffledChoices()
                     }
                     quiz = questions
                     qIndex = 0; hearts = 3; score = 0; runStreak = 0; bestStreak = 0

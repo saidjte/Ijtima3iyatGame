@@ -25,7 +25,7 @@ import ma.edu.ijtima3iyat.game.ui.*
 @Composable
 fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
     var phase by remember { mutableStateOf("intro") }   // intro | play | result
-    val questions by remember { mutableStateOf(QuestionBank.randomQuiz(10)) }
+    val questions by remember { mutableStateOf(QuestionBank.randomQuiz(10).withShuffledChoices()) }
     var index by remember { mutableIntStateOf(0) }
     var p1Score by remember { mutableIntStateOf(0) }
     var p2Score by remember { mutableIntStateOf(0) }

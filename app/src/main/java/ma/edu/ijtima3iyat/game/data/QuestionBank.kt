@@ -1185,3 +1185,22 @@ object QuestionBank {
         }
     }
 }
+
+// ============ خلط الخيارات (كسر انحياز موضع الجواب الأول) ============
+
+/**
+ * خلط خيارات سؤال واحد وإرجاع نسخة جديدة بترتيب مختلف وcorrectIndex محدّث.
+ * 90% من أسئلة البنك أُلّفت والجواب الصحيح في الموضع الأول — هذا الخلط يمنع
+ * التلميذ من تخمين الجواب من موقعه.
+ */
+fun Question.withShuffledChoices(): Question {
+    if (choices.size < 2 || correctIndex !in choices.indices) return this
+    val correctText = choices[correctIndex]
+    val mixed = choices.toMutableList()
+    java.util.Collections.shuffle(mixed)
+    return copy(choices = mixed, correctIndex = mixed.indexOf(correctText))
+}
+
+/** خلط خيارات قائمة أسئلة كاملة (تُستدعى عند تجهيز أي نمط لعب) */
+fun List<Question>.withShuffledChoices(): List<Question> = map { it.withShuffledChoices() }
+

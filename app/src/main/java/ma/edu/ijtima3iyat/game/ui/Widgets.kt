@@ -75,7 +75,7 @@ fun XpBar(level: Int, progress: Int, coins: Int, modifier: Modifier = Modifier) 
     }
 }
 
-// شارات المراحل في المغامرة (قابلة للنقر لاختيار المرحلة)
+// شارات المراحل في المغامرة (قابلة للنقر لاختيار المرحلة) — كبيرة ومريحة للمس
 @Composable
 fun StageBadge(
     stage: Int,
@@ -98,9 +98,17 @@ fun StageBadge(
         interactionSource = remember { MutableInteractionSource() },
         indication = null
     ) { onClick() } else modifier
-    Card(colors = CardDefaults.cardColors(containerColor = bg), modifier = base) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp).fillMaxWidth()) {
-            Text(mark, color = Color.White, fontWeight = FontWeight.ExtraBold)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = bg),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        modifier = base
+    ) {
+        // ارتفاع أكبر (64dp) وعرض كامل العمود — هدف لمس واضح للإصبع
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth().height(64.dp)
+        ) {
+            Text(mark, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
         }
     }
 }

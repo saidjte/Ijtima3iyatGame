@@ -59,7 +59,7 @@ fun QuickQuizScreen(
                     onClick = {
                         SoundManager.play(SoundManager.Sfx.START)
                         componentSel = comp
-                        quiz = QuestionBank.randomQuiz(15, comp)
+                        quiz = QuestionBank.randomQuiz(15, comp).withShuffledChoices()
                         qIndex = 0; score = 0; correctCount = 0; streak = 0
                         phase = "play"
                     },
