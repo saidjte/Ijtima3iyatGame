@@ -86,11 +86,11 @@ fun HomeScreen(
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
         ModeCard(
-            emoji = "⚡", title = "التحدي السريع", desc = "15 سؤال QCM بـ 20 ثانية للسؤال — اختر المكون",
+            emoji = "⚡", title = "التحدي السريع", desc = "15 سؤال QCM بـ 20 ثانية — مكافآت سرعة مضاعفة بالمتتالية 🔥",
             gradient = listOf(Color(0xFF00BFA5), Color(0xFF00695C)), onClick = onPlayQuick
         )
         ModeCard(
-            emoji = "🚀", title = "وضع البرق", desc = "12 عبارة صح/خطأ بـ 7 ثوانٍ — كومبو ومكافآت سرعة",
+            emoji = "🚀", title = "وضع البرق", desc = "صح/خطأ بـ 7 ثوانٍ — بنك غني (137 عبارة) وكومبو ومكافآت سرعة",
             gradient = listOf(Color(0xFFFF7043), Color(0xFFBF360C)), onClick = onPlayBlitz
         )
         ModeCard(
@@ -98,7 +98,7 @@ fun HomeScreen(
             gradient = listOf(Color(0xFFEF5350), Color(0xFF42A5F5)), onClick = onPlayDuel
         )
         ModeCard(
-            emoji = "🧠", title = "مطابقة المصطلحات", desc = "بطاقات ذاكرة: صل المصطلح بتعريفه (69 مصطلحاً)",
+            emoji = "🧠", title = "مطابقة المصطلحات", desc = "كل مصطلحات المقرر (${curriculumTerms.size} مصطلحاً) دون استثناء — بطاقات ذاكرة",
             gradient = listOf(Color(0xFFFFD54F), Color(0xFF8D6E63)), onClick = onPlayMatch
         )
         ModeCard(

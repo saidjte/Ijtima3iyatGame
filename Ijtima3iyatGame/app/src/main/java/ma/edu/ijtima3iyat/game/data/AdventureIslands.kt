@@ -147,25 +147,31 @@ object AdventureIslands {
             "11 درساً: من ازدهار الرأسمالية إلى بناء الدولة الحديثة",
             0xFF3949AB,
             QuestionBank.lessons.filter { it.component == Component.HISTORY }
-                .mapIndexed { i, ls -> lessonStage(size + i + 1, 1, ls) }
+                .mapIndexed { i, ls -> lessonStage(i + 1, 1, ls) }
         ))
         // ===== 2) جزيرة الجغرافيا =====
+        // v2.3: معرفات المراحل تتابع عالمياً (لا تتراكب مع التاريخ) — أساس الفتح الصحيح
+        val geoBase = sumOf { it.stages.size }
         add(AdventureIsland(
             2, IslandKind.GEOGRAPHY,
             "12 درساً: المغرب العربي، التكتلات، القوى الاقتصادية والنماذج التنموية",
             0xFF00695C,
             QuestionBank.lessons.filter { it.component == Component.GEOGRAPHY }
-                .mapIndexed { i, ls -> lessonStage(size + i + 1, 2, ls) }
+                .mapIndexed { i, ls -> lessonStage(geoBase + i + 1, 2, ls) }
         ))
         // ===== 3) جزيرة التربية على المواطنة =====
+        val citBase = sumOf { it.stages.size }
         add(AdventureIsland(
             3, IslandKind.CITIZENSHIP,
             "12 درساً: من المشاركة إلى البرامج الإعلامية لقيم المواطنة",
             0xFF6A1B9A,
             QuestionBank.lessons.filter { it.component == Component.CITIZENSHIP }
-                .mapIndexed { i, ls -> lessonStage(size + i + 1, 3, ls) }
+                .mapIndexed { i, ls -> lessonStage(citBase + i + 1, 3, ls) }
         ))
         // ===== 4) جزيرة التعايش (تاريخ + جغرافيا + مواطنة) =====
+        // v2.3: معرفات مراحل التعايش تبدأ بعد كل مراحل الجزر الثلاث (لا من الصفر)
+        // فتبقى الجزيرة مقفلة حتى إتمام الجزر الثلاث — كانت تتراكب مع معرفات التاريخ فتفتح من البداية
+        val mixBase = sumOf { it.stages.size }
         val hist = QuestionBank.lessons.filter { it.component == Component.HISTORY }
         val geo = QuestionBank.lessons.filter { it.component == Component.GEOGRAPHY }
         val cit = QuestionBank.lessons.filter { it.component == Component.CITIZENSHIP }
@@ -186,9 +192,10 @@ object AdventureIslands {
             4, IslandKind.COEXISTENCE,
             "تجمع تاريخ + جغرافيا + مواطنة: 11 مرحلة مركّبة + التحدي الأعظم",
             0xFFEF6C00,
+            // v2.3: mixBase محسوب في البناء الخارجي (35 مرحلة قبل التعايش) — المعرفات 36..47
             buildList {
-                trios.forEach { (t, theme, ls) -> add(mixedStage(size + 1, 4, t, theme, ls)) }
-                add(finalStage(size + 1, 4))
+                trios.forEach { (t, theme, ls) -> add(mixedStage(mixBase + size + 1, 4, t, theme, ls)) }
+                add(finalStage(mixBase + size + 1, 4))
             }
         ))
     }

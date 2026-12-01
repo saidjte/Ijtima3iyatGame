@@ -24,43 +24,48 @@ import ma.edu.ijtima3iyat.game.data.ReviewTerm
 import ma.edu.ijtima3iyat.game.ui.*
 
 /**
- * نمط مطابقة المصطلحات v1.7 — تطوير شامل لقيمة تعليمية أكبر:
- * 1) ثلاث مراحل تقدمية: 4 أزواج → 6 أزواج → 8 أزواج
- * 2) بعد كل تطابق صحيح تظهر بطاقة «تعلمتُ» بتعريف المصطلح (تعلّم نشط لا مجرد لعب)
- * 3) اختيار المكون (تاريخ/جغرافيا/مواطنة) لمصطلحات مركزة
- * 4) مؤقت اختياري للتحدي + شريط تقدم المرحلة
+ * نمط مطابقة المصطلحات v2.3 — تغطية كل مصطلحات المقرر دون استثناء:
+ * 1) المصدر الموحد: مصطلحات ReviewBank لكل دروس المقرر + ما انفرد به بنك الأزواج — بلا تكرار
+ *    (توحيد «ال» التعريف عند المقارنة كي لا يتكرر المصطلح نفسه بصيغتين)
+ * 2) المراحل ديناميكية: خلط واحد ثم تقسيم لمراحل من 8 أزواج — يستمر النمط حتى تغطية
+ *    كل مصطلحات المكون (أو كل المكونات معاً بخيار «الكل»)
+ * 3) بطاقة «تعلمتُ» بعد كل تطابق صحيح (تعلم نشط) + مؤشر تقدم التغطية
  */
 @Composable
 fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: Int, xp: Int, coins: Int) -> Unit) {
     data class Card(val pairId: Int, val text: String, val isTerm: Boolean, val uid: Int)
 
     // ===== اختيار المكون =====
-    var chosenComp by remember { mutableStateOf<Component?>(null) }
+    var started by remember { mutableStateOf(false) }
+    var comp by remember { mutableStateOf<Component?>(null) }   // null = كل المكونات
 
-    if (chosenComp == null) {
+    if (!started) {
         // شاشة اختيار المكون
         Column(
             Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("🧠 مطابقة المصطلحات", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("اختر مكون الدروس لمصطلحاته", color = Color(0xFFD7DEE8), fontSize = 13.sp)
+            Text("تغطية كل مصطلحات المقرر (${curriculumTerms.size} مصطلحاً) دون استثناء", color = Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
             val comps = listOf(
-                Triple("🏛 التاريخ", "مصطلحات من دروس التاريخ", Component.HISTORY),
-                Triple("🌍 الجغرافيا", "مصطلحات من دروس الجغرافيا", Component.GEOGRAPHY),
-                Triple("🤝 المواطنة", "مصطلحات من دروس المواطنة", Component.CITIZENSHIP)
+                Triple("🏛 التاريخ", "${curriculumTerms.count { it.component == Component.HISTORY }} مصطلحاً — كل دروس التاريخ", Component.HISTORY),
+                Triple("🌍 الجغرافيا", "${curriculumTerms.count { it.component == Component.GEOGRAPHY }} مصطلحاً — كل دروس الجغرافيا", Component.GEOGRAPHY),
+                Triple("🤝 المواطنة", "${curriculumTerms.count { it.component == Component.CITIZENSHIP }} مصطلحاً — كل دروس المواطنة", Component.CITIZENSHIP),
+                Triple("🎲 الكل (عشوائي)", "${curriculumTerms.size} مصطلحاً — المكونات الثلاثة معاً", null)
             )
-            comps.forEach { (title, desc, comp) ->
+            comps.forEach { (title, desc, c) ->
                 Button(
-                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); chosenComp = comp },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF26304E)),
+                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); comp = c; started = true },
+                    colors = ButtonDefaults.buttonColors(
+                        if (c != null) Color(0xFF26304E) else Color(0xFF3E2C50)
+                    ),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).height(64.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(title, color = Color(0xFFFFD54F), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(desc, color = Color(0xFFD7DEE8), fontSize = 11.sp)
+                        Text(desc, color = Color(0xFFD7DEE8), fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -71,15 +76,19 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
     }
 
     // ===== حالة اللعب =====
-    val comp = chosenComp!!
-    // مصادر المصطلحات: أزواج بنك الأسئلة لمصطلحات المكون + مصطلحات ReviewBank معرفة
-    val compPairs by remember(comp) {
-        mutableStateOf(QuestionBank.termPairs.filter { pairMatchesComponent(it, comp) })
+    // v2.3: المصدر الموحد لمصطلحات المقرر كاملة — ثم مراحل ديناميكية حتى التغطية الكاملة
+    val compSel = comp   // قيمة محلية لصياغة ذكية آمنة (comp خاصية مفوضة)
+    val pool by remember(compSel) {
+        mutableStateOf(
+            if (compSel != null) curriculumTerms.filter { it.component == compSel } else curriculumTerms
+        )
+    }
+    val stageSize = 8
+    val stages by remember(pool) {
+        mutableStateOf(pool.shuffled().chunked(stageSize))
     }
 
-    // المراحل: 4 ثم 6 ثم 8 أزواج
-    val stageSizes = listOf(4, 6, 8)
-    var stage by remember { mutableIntStateOf(0) }              // 0..2
+    var stage by remember { mutableIntStateOf(0) }              // 0..stages.lastIndex
     var totalMatched by remember { mutableIntStateOf(0) }       // إجمالي عبر المراحل
     var totalAttempts by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
@@ -87,13 +96,10 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
     var confettiTrigger by remember { mutableIntStateOf(0) }
 
     // أزواج المرحلة الحالية
-    val pairs by remember(stage, comp) {
-        val source = compPairs.ifEmpty { QuestionBank.termPairs }
-        mutableStateOf(source.shuffled().take(stageSizes[stage.coerceIn(0, 2)]))
-    }
+    val pairs = stages[stage.coerceIn(0, stages.lastIndex)]
     val cards by remember(pairs) {
         mutableStateOf(
-            pairs.flatMapIndexed { i, p ->
+            pairs.flatMapIndexed { _, p ->
                 listOf(
                     Card(p.id, p.term, isTerm = true, uid = p.id * 2),
                     Card(p.id, p.definition, isTerm = false, uid = p.id * 2 + 1)
@@ -131,12 +137,9 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                 SoundManager.play(SoundManager.Sfx.CORRECT)
                 SoundManager.play(SoundManager.Sfx.COIN)
                 confettiTrigger++
-                // بطاقة تعلمتُ: ابحث عن تعريف ReviewBank للمصطلح
-                val term = pairs.first { it.id == card.pairId }.term
-                learnedTerm = ReviewTerm(
-                    term,
-                    pairs.first { it.id == card.pairId }.definition
-                )
+                // بطاقة تعلمتُ: تعريف المصطلح المطابق
+                val pair = pairs.first { it.id == card.pairId }
+                learnedTerm = ReviewTerm(pair.term, pair.definition)
                 if (matchedIds.size == pairs.size) {
                     stagePassed = true
                 }
@@ -164,14 +167,14 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
         }
     }
 
-    // ===== النتيجة النهائية (بعد المرحلة الثالثة) =====
+    // ===== النتيجة النهائية (بعد آخر مرحلة = تغطية كل المصطلحات) =====
     if (finished) {
         val perfect = totalAttempts <= totalMatched + 3
         LaunchedEffect(Unit) {
             SoundManager.play(if (perfect) SoundManager.Sfx.WIN else SoundManager.Sfx.LEVELUP)
             SoundManager.vibrateVictory()
         }
-        val xpGain = 80 + (24 - totalAttempts).coerceAtLeast(0) * 6
+        val xpGain = 60 + totalMatched * 2 + (24 - totalAttempts).coerceAtLeast(0)
         Box(Modifier.fillMaxSize().animatedGameBackground()) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -180,8 +183,8 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
             ) {
                 ResultBoard(
                     emoji = "🧠",
-                    title = "أتقنت مصطلحات ${compLabel(comp)}!",
-                    subtitle = "أكملت 3 مراحل و $totalMatched زوجاً في $totalAttempts محاولة",
+                    title = "غطيت كل مصطلحات ${if (compSel != null) compLabel(compSel) else "المقرر"}!",
+                    subtitle = "$totalMatched مصطلحاً من أصل ${pool.size} في $totalAttempts محاولة عبر ${stages.size} مراحل",
                     stars = when {
                         totalAttempts <= totalMatched + 3 -> 5
                         totalAttempts <= totalMatched + 7 -> 4
@@ -189,7 +192,7 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                         else -> 2
                     },
                     stats = listOf(
-                        "$totalMatched" to "أزواج مطابقة",
+                        "$totalMatched/${pool.size}" to "مصطلحات مغطاة",
                         "$totalAttempts" to "محاولات",
                         "$xpGain" to "مكسب الخبرة XP",
                         "${xpGain / 2}" to "عملات مكتسبة"
@@ -210,7 +213,7 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                         onFinished(totalMatched, totalAttempts, xpGain, xpGain / 2)
                     },
                     shareText = "🧠 مغامرة الاجتماعيات — مطابقة المصطلحات\n" +
-                        "أتقنت $totalMatched مصطلحاً في ${compLabel(comp)} عبر 3 مراحل 🎯\n" +
+                        "غطيت $totalMatched/${pool.size} مصطلحاً ${if (compSel != null) "في ${compLabel(compSel)}" else "من المقرر"} 🎯\n" +
                         (if (perfect) "ذاكرة حديدية! 🔥" else "أداء قوي 👏") +
                         "\nجرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
@@ -225,38 +228,27 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("🧠 مطابقة المصطلحات", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text(compLabel(comp), color = Color(0xFFFFD54F), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (compSel != null) compLabel(compSel) else "كل المكونات", color = Color(0xFFFFD54F), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        // شريط المراحل الثلاث
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (0..2).forEach { i ->
-                val active = i == stage
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .width(74.dp).height(22.dp)
-                        .background(
-                            if (i < stage) Color(0xFF2E7D32)
-                            else if (active) Color(0xFFFFB300)
-                            else Color(0xFF3949AB).copy(alpha = 0.5f),
-                            androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
-                        )
-                ) {
-                    Text(
-                        if (i < stage) "✓" else "مرحلة ${i + 1}",
-                        color = if (i < stage || active) Color(0xFF0D1117) else Color(0xFFB0BEC5),
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+        // v2.3: شريط تقدم التغطية الكلية + رقم المرحلة
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Text("المرحلة ${stage + 1}/${stages.size}", color = Color(0xFF81C784), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("التغطية: $totalMatched/${pool.size}", color = Color(0xFFFFB74D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { if (pool.isNotEmpty()) totalMatched.toFloat() / pool.size else 0f },
+            color = Color(0xFF00BFA5),
+            trackColor = Color(0xFF26304E),
+            modifier = Modifier.fillMaxWidth().height(7.dp)
+        )
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("✅ $matched/${pairs.size}", color = Color(0xFF81C784), fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(16.dp))
             Text("🔄 $attempts", color = Color(0xFFFFB74D), fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(16.dp))
-            Text("📦 $totalMatched إجمالي", color = Color(0xFF9FA8DA), fontSize = 12.sp)
+            Text("📦 $totalMatched مغطى", color = Color(0xFF9FA8DA), fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
 
@@ -312,8 +304,8 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
             }
         }
 
-        // ===== زر الانتقال للمرحلة الموالية =====
-        if (stagePassed && stage < 2) {
+        // ===== زر الانتقال للمرحلة الموالية (حتى تغطية كل المصطلحات) =====
+        if (stagePassed && stage < stages.lastIndex) {
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
@@ -324,11 +316,11 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Text("➡ المرحلة الموالية (${stageSizes[stage + 1]} أزواج)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                val remaining = pool.size - (totalMatched)
+                Text("➡ المرحلة الموالية (بقي $remaining مصطلحاً)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
-        } else if (stagePassed && stage == 2) {
+        } else if (stagePassed && stage == stages.lastIndex) {
             Spacer(Modifier.height(8.dp))
-            LaunchedEffect(Unit) { delay(1200) }
             Button(
                 onClick = { finished = true },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
@@ -352,6 +344,37 @@ private fun compLabel(c: Component): String = when (c) {
     else -> "المواطنة"
 }
 
-/** مطابقة زوج المصطلح للمكون — الحقل component في TermPair مباشرة */
-private fun pairMatchesComponent(pair: TermPair, comp: Component): Boolean =
-    pair.component == comp
+/** تطبيع اسم المصطلح للمقارنة: إزالة الفراغات و«ال» التعريف كي لا يتكرر المصطلح بصيغتين */
+private fun normalizeTerm(s: String): String {
+    var t = s.trim()
+    if (t.startsWith("ال") && t.length > 4) t = t.removePrefix("ال")
+    return t
+}
+
+/**
+ * v2.3 — المصدر الموحد لكل مصطلحات المقرر دون استثناء ولا تكرار:
+ * 1) مصطلحات ReviewBank لكل دروس المقرر (المصدر المرجعي للدروس).
+ * 2) ما انفرد به بنك الأزواج QuestionBank.termPairs.
+ * يُبنى مرة واحدة (lazy) ويستعمل في نمط المطابقة وعرض العدد بالرئيسية.
+ */
+val curriculumTerms: List<TermPair> by lazy {
+    val seen = HashSet<String>()
+    buildList {
+        var nextId = 9001
+        // 1) مصطلحات الدروس من المصدر الموحد
+        ReviewBank.lessons.forEach { ls ->
+            ls.terms.forEach { t ->
+                val name = t.name.trim()
+                if (name.isNotEmpty() && seen.add(normalizeTerm(name))) {
+                    add(TermPair(nextId++, ls.component, name, t.definition.trim()))
+                }
+            }
+        }
+        // 2) ما انفرد به بنك الأزواج (بعد توحيد أسماء المتشابهة)
+        QuestionBank.termPairs.forEach { p ->
+            if (seen.add(normalizeTerm(p.term))) {
+                add(TermPair(nextId++, p.component, p.term, p.definition))
+            }
+        }
+    }
+}

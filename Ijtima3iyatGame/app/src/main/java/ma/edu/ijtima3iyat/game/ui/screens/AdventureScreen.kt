@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -219,10 +220,12 @@ fun AdventureScreen(
 
             st.levels.forEachIndexed { i, lv ->
                 val abs = firstAbs + i
+                val islandTint = AdventureIslands.islandAt(st.islandId).color
                 LevelTile(
                     level = i + 1,
                     title = lv.title,
                     subtitle = "${lv.component.label} — محور الدرس",
+                    tint = islandTint,
                     unlocked = unlocked(abs),
                     cleared = unlocked(abs + 1),
                     onClick = if (unlocked(abs)) { { startLevel(st.id, i) } } else null
@@ -515,14 +518,13 @@ private fun IslandCard(
     onClick: (() -> Unit)?
 ) {
     val pct = if (levelCount > 0) doneLevels.toFloat() / levelCount else 0f
+    val tint = Color(color)
     Card(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
-            // v2.1: خلفية داكنة صريحة لبطاقة الجزيرة (فاتح على داكن)
-            containerColor = if (unlocked) Color(0xFF0E1526) else Color(0xFF090D16),
-            // v2.2: البطاقة المقفلة معطّلة (enabled=false) فتستعمل لون الحاوية المعطّلة
-            // الذي يفترض فاتحاً في سمة Material الفاتحة — نجعله داكناً صراحةً
+            // v2.3: خلفية داكنة مسحوبة بلون هوية الجزيرة — تدرج عميق فاتح على داكن
+            containerColor = Color(0xFF0B0F1A),
             disabledContainerColor = Color(0xFF090D16),
             disabledContentColor = Color(0xFF8CA0B3)
         ),
@@ -530,11 +532,22 @@ private fun IslandCard(
         elevation = CardDefaults.cardElevation(6.dp),
         border = androidx.compose.foundation.BorderStroke(
             2.5.dp,
-            if (unlocked) Color(color) else Color(0xFF546E7A)
+            if (unlocked) tint else Color(0xFF3E4C63)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            tint.copy(alpha = if (unlocked) 0.32f else 0.10f),
+                            Color(0xFF0B0F1A)
+                        )
+                    )
+                )
+                .padding(16.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(emoji, fontSize = 34.sp)
                 Spacer(Modifier.width(12.dp))
@@ -581,7 +594,8 @@ private fun IslandCard(
     }
 }
 
-/** بطاقة مرحلة داخل الجزيرة — رقم + نوع + عنوان + تقدم محاورها */
+/** بطاقة مرحلة داخل الجزيرة — رقم + نوع + عنوان + تقدم محاورها
+ *  v2.3: خلفية داكنة مسحوبة بلون الجزيرة وحد بهويتها للمتاح */
 @Composable
 private fun StageCard(
     number: Int,
@@ -594,17 +608,12 @@ private fun StageCard(
     onClick: (() -> Unit)?
 ) {
     val complete = levelCount > 0 && doneLevels >= levelCount
+    val tint = Color(color)
     Card(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
-            containerColor = when {
-                // v2.1: خلفيات داكنة صريحة لبطاقات المراحل
-                complete -> Color(0xFF0B1E15)      // داكن مخضرّ عميق (منجزة)
-                unlocked -> Color(0xFF0E1526)      // داكن كحلي فحمي (متاحة)
-                else -> Color(0xFF090D16)         // داكن أعمق (مقفلة)
-            },
-            // v2.2: المرحلة المقفلة معطّلة — لون حاوية معطّل داكن صراحةً بدل الفاتح الافتراضي
+            containerColor = Color(0xFF0B0F1A),
             disabledContainerColor = Color(0xFF090D16),
             disabledContentColor = Color(0xFF8CA0B3)
         ),
@@ -613,15 +622,28 @@ private fun StageCard(
         border = androidx.compose.foundation.BorderStroke(
             2.dp,
             when {
-                complete -> Color(0xFF66BB6A)
-                unlocked -> Color(0xFFFFB300)
-                else -> Color(0xFF546E7A)
+                complete -> Color(0xFF26A65B)      // أخضر إنجاز
+                unlocked -> tint                   // v2.3: لون هوية الجزيرة
+                else -> Color(0xFF3E4C63)          // رمادي فحمي للمقفل
             }
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            when {
+                                complete -> Color(0xFF26A65B).copy(alpha = 0.22f)
+                                unlocked -> tint.copy(alpha = 0.30f)
+                                else -> tint.copy(alpha = 0.08f)
+                            },
+                            Color(0xFF0B0F1A)
+                        )
+                    )
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -672,35 +694,29 @@ private fun StageCard(
 }
 
 /**
- * بطاقة مستوى داخل المرحلة (v2.0): المستوى = محور الدرس — الاسم يطابق محتواه
- * (أسئلة المستوى مستخرجة من محور درسه دون تكرار).
+ * بطاقة مستوى داخل المرحلة (v2.3): المستوى = محور الدرس — الاسم يطابق محتواه
+ * خلفية داكنة مسحوبة بلون جزيرته وحد بهويتها للمتاح والأخضر للمنجز.
  */
 @Composable
 private fun LevelTile(
     level: Int,
     title: String,
     subtitle: String,
+    tint: Long,
     unlocked: Boolean,
     cleared: Boolean,
     onClick: (() -> Unit)?
 ) {
-    val bg = when {
-        // v2.1: خلفيات داكنة صريحة لبطاقات المستويات (محاور الدرس)
-        cleared -> Color(0xFF0B1E15)      // داكن مخضرّ عميق (منجز)
-        unlocked -> Color(0xFF0E1526)      // داكن كحلي فحمي (متاح)
-        else -> Color(0xFF090D16)          // داكن أعمق (مقفل)
-    }
     val accent = when {
-        cleared -> Color(0xFF66BB6A)      // أخضر ساطع
-        unlocked -> Color(0xFFFFB300)     // كهرماني ساطع
-        else -> Color(0xFF546E7A)         // رمادي مزرق باهت
+        cleared -> Color(0xFF26A65B)      // v2.3: أخضر إنجاز ساطع
+        unlocked -> Color(tint)           // v2.3: لون هوية الجزيرة
+        else -> Color(0xFF3E4C63)         // رمادي فحمي باهت
     }
     Card(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
-            containerColor = bg,
-            // v2.2: المستوى المقفل معطّل — لون حاوية معطّل داكن صراحةً بدل الفاتح الافتراضي
+            containerColor = Color(0xFF0B0F1A),
             disabledContainerColor = Color(0xFF090D16),
             disabledContentColor = Color(0xFF8CA0B3)
         ),
@@ -710,7 +726,20 @@ private fun LevelTile(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            when {
+                                cleared -> Color(0xFF26A65B).copy(alpha = 0.22f)
+                                unlocked -> Color(tint).copy(alpha = 0.30f)
+                                else -> Color(tint).copy(alpha = 0.08f)
+                            },
+                            Color(0xFF0B0F1A)
+                        )
+                    )
+                )
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // شارة رقمية داكنة بحد ملوّن ورقم فاتح ساطع
