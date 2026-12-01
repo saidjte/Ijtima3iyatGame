@@ -28,11 +28,16 @@ import ma.edu.ijtima3iyat.game.data.ReviewBlock
 import ma.edu.ijtima3iyat.game.data.ReviewLesson
 import ma.edu.ijtima3iyat.game.ui.animatedGameBackground
 import ma.edu.ijtima3iyat.game.ui.HeadingStyles
+import ma.edu.ijtima3iyat.game.ui.rtlSafe
 
 /**
- * نمط المراجعة v1.10 — نص الدرس ببنية كاملة من المصدر (mise en forme):
- * محاور بارزة بشريط جانبي، عناصر مرقمة بدائرة رقمية، فقرات متباعدة،
- * جداول حدودية RTL، خاتمة مميزة، مصطلحات.
+ * نمط المراجعة v2.0 — إصلاح احترام اتجاه الكتابة العربية (RTL):
+ * - اتجاه فقرة صريح RTL في كل أنماط نصوص الدروس (HeadingStyles).
+ * - rtlSafe() على كل النصوص: عزل المقاطع الرقمية واللاتينية بعلامات اتجاه صريحة
+ *   فلا تنعكس النطاقات (1780-1810م) ولا تنزاح الترقيم المجاور.
+ * - علامات النقاط والشرطات الجانبية في مطلع السطر (يمين) كما يقتضي الاتجاه العربي.
+ * - بنية كاملة من المصدر: محاور بارزة بشريط جانبي، عناصر مرقمة بدائرة رقمية،
+ *   فقرات متباعدة، جداول حدودية RTL، خاتمة مميزة، مصطلحات.
  */
 
 @Composable
@@ -154,7 +159,7 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(ls.title, color = Color(0xFF0D1117), style = HeadingStyles.lessonTitle.copy(fontSize = 15.sp, lineHeight = 20.sp))
+                        Text(ls.title.rtlSafe(), color = Color(0xFF0D1117), style = HeadingStyles.lessonTitle.copy(fontSize = 15.sp, lineHeight = 20.sp))
                         val hasTable = ls.blocks.any { it is ReviewBlock.Table }
                         Text(
                             (if (hasTable) "📖 بنية كاملة + جدول • " else "📖 بنية كاملة • ") + "${ls.terms.size} مصطلحاً",
@@ -196,7 +201,7 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
                     color = Color(0xFFE8EAF6), fontSize = 11.5.sp, fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(lesson.title, color = Color.White, style = HeadingStyles.lessonTitle.copy(color = Color.White))
+                Text(lesson.title.rtlSafe(), color = Color.White, style = HeadingStyles.lessonTitle.copy(color = Color.White))
                 Spacer(Modifier.height(8.dp))
                 Text("📖 من المصدر ببنيته الكاملة", color = Color(0xFFC5CAE9), fontSize = 10.5.sp)
             }
@@ -250,9 +255,9 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("• ", color = Color(0xFF1B5E20), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(term.name, color = Color(0xFF1B5E20), style = HeadingStyles.lessonTerm.copy(color = Color(0xFF1B5E20)))
+                            Text(term.name.rtlSafe(), color = Color(0xFF1B5E20), style = HeadingStyles.lessonTerm.copy(color = Color(0xFF1B5E20)))
                         }
-                        Text(term.definition, color = Color(0xFF37474F), fontSize = 12.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 12.dp))
+                        Text(term.definition.rtlSafe(), color = Color(0xFF37474F), fontSize = 12.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 12.dp))
                         Spacer(Modifier.height(2.dp))
                         HorizontalDivider(color = Color(0xFFA5D6A7).copy(alpha = 0.4f), thickness = 0.7.dp)
                     }
@@ -284,7 +289,7 @@ private fun IntroBlock(intro: String, compColor: Long) {
         Text("❓ التمهيد وإشكالية الدرس", color = Color(0xFFB8860B), style = HeadingStyles.sectionTitle.copy(fontSize = 13.sp))
         Spacer(Modifier.height(5.dp))
         Text(
-            intro.removePrefix("تمهيد:").removePrefix("تمهيد :").trim(),
+            intro.removePrefix("تمهيد:").removePrefix("تمهيد :").trim().rtlSafe(),
             color = Color(0xFF3E2723), style = HeadingStyles.lessonBody.copy(fontSize = 15.sp, lineHeight = 24.sp)
         )
     }
@@ -302,7 +307,7 @@ private fun AxisBlock(text: String, compColor: Long) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text.trim(),
+                text.trim().rtlSafe(),
                 color = Color(compColor),
                 style = HeadingStyles.sectionTitle.copy(fontSize = 16.5.sp),
                 modifier = Modifier.weight(1f)
@@ -330,7 +335,7 @@ private fun NumberedBlock(num: Int, text: String, compColor: Long) {
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            text.trim(),
+            text.trim().rtlSafe(),
             color = Color(0xFF263238),
             style = HeadingStyles.lessonBody.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 22.sp),
             modifier = Modifier.weight(1f).padding(top = 3.dp)
@@ -338,11 +343,11 @@ private fun NumberedBlock(num: Int, text: String, compColor: Long) {
     }
 }
 
-/** الفقرة: نص نسخي هادئ بمحاذاة بداية وتباعد أسطر مريح. */
+/** الفقرة: نص نسخي هادئ بمحاذاة بداية (يمين RTL) وتباعد أسطر مريح. */
 @Composable
 private fun ParagraphBlock(text: String, ink: Color) {
     Text(
-        text.trim(),
+        text.trim().rtlSafe(),
         color = ink,
         style = HeadingStyles.lessonBody.copy(fontSize = 14.5.sp, lineHeight = 23.sp),
         textAlign = TextAlign.Start,
@@ -350,46 +355,47 @@ private fun ParagraphBlock(text: String, ink: Color) {
     )
 }
 
-/** نقطة فرعية: نقطة ملونة + نص، بمحاذاة يمين (RTL). */
+/** نقطة فرعية: نقطة ملونة في مطلع السطر (يمين) ثم النص — كما يقتضي الاتجاه العربي. */
 @Composable
 private fun BulletBlock(text: String, compColor: Long) {
     Row(
         Modifier.fillMaxWidth().padding(start = 6.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text(
-            text.trim(),
-            color = Color(0xFF263238),
-            style = HeadingStyles.lessonBody.copy(fontSize = 14.sp, lineHeight = 22.sp),
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(8.dp))
+        // v2.0: النقطة أولاً (تُعرض في أقصى اليمين = مطلع السطر العربي)
         Box(
             Modifier.size(7.dp)
                 .background(Color(compColor), RoundedCornerShape(50)),
             contentAlignment = Alignment.Center
         ) {}
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text.trim().rtlSafe(),
+            color = Color(0xFF263238),
+            style = HeadingStyles.lessonBody.copy(fontSize = 14.sp, lineHeight = 22.sp),
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
-/** نقطة متداخلة: شرطة عمودية جانبية + نص أصغر حجماً — مستوى ثانٍ تحت نقطة فرعية. */
+/** نقطة متداخلة: شرطة عمودية في مطلع السطر (يمين) + نص أصغر — مستوى ثانٍ تحت نقطة فرعية. */
 @Composable
 private fun NestedBlock(text: String, compColor: Long) {
     Row(
         Modifier.fillMaxWidth().padding(start = 22.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text(
-            text.trim(),
-            color = Color(0xFF455A64),
-            style = HeadingStyles.lessonBody.copy(fontSize = 13.sp, lineHeight = 20.sp),
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(6.dp))
-        // شرطة عمودية قصيرة تدل على التداخل
+        // v2.0: الشرطة الدالة على التداخل في مطلع السطر (يمين)
         Box(
             Modifier.width(3.dp).height(14.dp)
                 .background(Color(compColor).copy(alpha = 0.45f), RoundedCornerShape(2.dp))
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text.trim().rtlSafe(),
+            color = Color(0xFF455A64),
+            style = HeadingStyles.lessonBody.copy(fontSize = 13.sp, lineHeight = 20.sp),
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -415,7 +421,7 @@ private fun TableBlock(rows: List<List<String>>, compColor: Long) {
                 ) {
                     row.forEach { cell ->
                         Text(
-                            cell.trim(),
+                            cell.trim().rtlSafe(),
                             color = if (isHeader) Color(compColor) else Color(0xFF263238),
                             fontSize = if (isHeader) 12.sp else 11.5.sp,
                             fontWeight = if (isHeader) FontWeight.ExtraBold else FontWeight.Normal,
@@ -442,7 +448,7 @@ private fun ConclusionBlock(text: String, compColor: Long) {
         Text("🏁 خاتمة الدرس", color = Color(compColor), style = HeadingStyles.sectionTitle.copy(fontSize = 13.sp))
         Spacer(Modifier.height(5.dp))
         Text(
-            text.removePrefix("خاتمة:").removePrefix("خاتمة :").trim(),
+            text.removePrefix("خاتمة:").removePrefix("خاتمة :").trim().rtlSafe(),
             color = Color(0xFF1A1A2E),
             style = HeadingStyles.lessonBody.copy(fontSize = 15.sp, lineHeight = 23.sp)
         )

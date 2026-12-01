@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import ma.edu.ijtima3iyat.game.R
 
@@ -35,36 +36,42 @@ val LessonFontFamily = FontFamily(
     Font(R.font.amiri_bold, weight = FontWeight.Bold)
 )
 
-/** أنماط العناوين الجاهزة — تستعمل في كل الشاشات لإبراز العناوين بخطوط مختلفة */
+/** أنماط العناوين الجاهزة — تستعمل في كل الشاشات لإبراز العناوين بخطوط مختلفة
+ * v2.0: اتجاه فقرة صريح RTL في كل الأنماط حتى مع النصوص التي تبدأ بمقاطع رقمية أو لاتينية */
 object HeadingStyles {
     /** عنوان الشاشة الرئيسي (خريطة المغامرة، نمط...) — Tajawal ExtraBold كبير */
     val screenTitle = TextStyle(
         fontFamily = HeadingFontFamily, fontWeight = FontWeight.ExtraBold,
-        fontSize = 26.sp, lineHeight = 34.sp
+        fontSize = 26.sp, lineHeight = 34.sp,
+        textDirection = TextDirection.Rtl
     )
 
     /** عنوان القسم/المرحلة — Tajawal Bold متوسط */
     val sectionTitle = TextStyle(
         fontFamily = HeadingFontFamily, fontWeight = FontWeight.Bold,
-        fontSize = 18.sp, lineHeight = 25.sp
+        fontSize = 18.sp, lineHeight = 25.sp,
+        textDirection = TextDirection.Rtl
     )
 
     /** عنوان الدرس في المراجعة — Amiri Bold (طابع كتاب/مدرسة) */
     val lessonTitle = TextStyle(
         fontFamily = LessonFontFamily, fontWeight = FontWeight.Bold,
-        fontSize = 19.sp, lineHeight = 27.sp
+        fontSize = 19.sp, lineHeight = 27.sp,
+        textDirection = TextDirection.Rtl
     )
 
     /** نص الدرس الكامل — Amiri Regular مريح للقراءة الطويلة */
     val lessonBody = TextStyle(
         fontFamily = LessonFontFamily, fontWeight = FontWeight.Normal,
-        fontSize = 15.sp, lineHeight = 26.sp
+        fontSize = 15.sp, lineHeight = 26.sp,
+        textDirection = TextDirection.Rtl
     )
 
     /** المصطلح — Amiri Bold بارز */
     val lessonTerm = TextStyle(
         fontFamily = LessonFontFamily, fontWeight = FontWeight.Bold,
-        fontSize = 15.sp, lineHeight = 21.sp
+        fontSize = 15.sp, lineHeight = 21.sp,
+        textDirection = TextDirection.Rtl
     )
 }
 

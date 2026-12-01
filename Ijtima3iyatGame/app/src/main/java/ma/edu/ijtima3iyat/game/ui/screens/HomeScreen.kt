@@ -69,7 +69,7 @@ fun HomeScreen(
                     listOf(
                         "⭐ ${player.xp}" to "نقاط الخبرة",
                         "🪙 ${player.coins}" to "العملات",
-                        "🗺️ ${player.adventureLevel - 1}/${ma.edu.ijtima3iyat.game.ui.screens.totalLevels()}" to "مستويات منجزة",
+                        "🏝 ${player.adventureLevel - 1}/${ma.edu.ijtima3iyat.game.ui.screens.totalLevels()}" to "مستويات منجزة",
                         "🔥 ${player.streak}" to "أفضل متتالية"
                     )
                 )
@@ -82,7 +82,7 @@ fun HomeScreen(
 
         // بطاقات الأنماط
         ModeCard(
-            emoji = "🗺️", title = "المغامرة", desc = "60 مرحلة × 20 مستوى × 10 أسئلة — اختيار، فراغ، ترتيب وتصنيف بالسحب",
+            emoji = "🏝", title = "المغامرة", desc = "4 جزر: التاريخ • الجغرافيا • المواطنة • التعايش — كل مرحلة درس ومستوياتها محاوره",
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
         ModeCard(

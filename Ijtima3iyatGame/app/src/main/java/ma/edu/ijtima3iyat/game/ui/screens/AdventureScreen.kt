@@ -3,9 +3,6 @@ package ma.edu.ijtima3iyat.game.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,140 +23,17 @@ import ma.edu.ijtima3iyat.game.ui.*
 import ma.edu.ijtima3iyat.game.ui.HeadingStyles
 
 /**
- * نمط المغامرة v1.8 — توسعة كبرى:
- * 60 مرحلة (35 مرحلة درساً من المقرر + 25 مرحلة مراجعة مركبة) × 20 مستوى لكل مرحلة × 10 أسئلة.
- * أنواع الأسئلة داخل المستوى: QCM + صح/خطأ + إكمال الفراغ + سحب وإفلات (ترتيب/تصنيف).
+ * نمط المغامرة v2.0 — أرخبيل الجزر:
+ *
+ * 🏛 جزيرة التاريخ • 🌍 جزيرة الجغرافيا • 🤝 جزيرة التربية على المواطنة • ⚖️ جزيرة التعايش
+ * (تجمع تاريخ + جغرافيا + مواطنة في مراحل مركّبة + التحدي الأعظم).
+ *
+ * كل جزيرة بها مراحل بعدد دروسها؛ كل مرحلة (درس) بها مستويات بعدد محاور الدرس؛
+ * كل مستوى به أسئلة الدرس بقدر ما يمكن استخراجه دون تكرار داخل المرحلة.
  */
 
-const val LEVELS_PER_STAGE = 20
-const val QUESTIONS_PER_LEVEL = 10
-
-/** مستوى مطلق (1..1200) حسب المرحلة والمستوى */
-fun levelIndex(stage: Int, level: Int): Int = (stage - 1) * LEVELS_PER_STAGE + level
-fun totalLevels(): Int = AdventureMap.stages.size * LEVELS_PER_STAGE
-
-enum class StageKind(val label: String) { LESSON("درس"), REVIEW("مراجعة") }
-
-/** مرحلة من خريطة المغامرة: مرحلة درس أو مرحلة مراجعة مركّبة */
-interface AdventureStage {
-    val id: Int
-    val kind: StageKind
-    val component: Component
-    val title: String
-    val summary: String
-    val keyTerms: List<String>
-    /** أسماء الدروس المقررة التي تُسحب منها أسئلة المرحلة */
-    val lessonNames: List<String>
-}
-
-/** مرحلة مراجعة مركّبة: أسئلة من عدة دروس من نفس المكون (دون محتوى خارج المقرر) */
-class ReviewStage(
-    override val id: Int,
-    override val component: Component,
-    override val title: String,
-    private val _summary: String,
-    private val _lessons: List<String>
-) : AdventureStage {
-    override val kind: StageKind = StageKind.REVIEW
-    override val summary: String get() = _summary
-    override val keyTerms: List<String> get() = emptyList()
-    override val lessonNames: List<String> get() = _lessons
-}
-
-/**
- * خريطة المغامرة v1.8: 60 مرحلة = 35 مرحلة درساً (المقرر كاملاً) + 25 مرحلة مراجعة مركّبة
- * (تختبر عبر دروس متعددة من نفس المكون بتراكيب متنوعة، دون إحداث محتوى جديد خارج المقرر).
- */
-object AdventureMap {
-    private fun review(id: Int, comp: Component, title: String, vararg lessons: String): ReviewStage =
-        ReviewStage(id, comp, title,
-            "مرحلة مراجعة مركّبة تجمع أسئلة من دروس: ${lessons.joinToString("، ")}",
-            lessons.toList())
-
-    val stages: List<AdventureStage> = buildList {
-        QuestionBank.lessons.forEach { ls ->
-            add(object : AdventureStage {
-                override val id: Int = size + 1
-                override val kind: StageKind = StageKind.LESSON
-                override val component: Component = ls.component
-                override val title: String = ls.title
-                override val summary: String = ls.summary
-                override val keyTerms: List<String> = ls.keyTerms
-                override val lessonNames: List<String> = listOf(ls.title)
-            })
-        }
-        // 25 مرحلة مراجعة مركّبة من دروس المقرر (المراحل 36-60)
-        add(review(36, Component.HISTORY, "مراجعة الرأسمالية والاستعمار",
-            "ازدهار الرأسمالية الأوربية", "الإمبريالية وليدة الرأسمالية", "الضغط الاستعماري على المغرب", "انهيار الإمبراطورية العثمانية", "الحرب العالمية الأولى"))
-        add(review(37, Component.HISTORY, "مراجعة أزمات الحروب",
-            "أزمة 1929", "الأنظمة الدكتاتورية: النازية", "الحرب العالمية الثانية", "الحرب العالمية الأولى"))
-        add(review(38, Component.HISTORY, "مراجعة القضية الفلسطينية",
-            "القضية الفلسطينية", "انهيار الإمبراطورية العثمانية", "الحرب العالمية الثانية"))
-        add(review(39, Component.HISTORY, "مراجعة الكفاح الوطني",
-            "المغرب: الكفاح من أجل الاستقلال", "الضغط الاستعماري على المغرب"))
-        add(review(40, Component.HISTORY, "مراجعة بناء الدولة",
-            "بناء الدولة المغربية الحديثة", "المغرب: الكفاح من أجل الاستقلال"))
-        add(review(41, Component.HISTORY, "مراجعة التاريخ الشاملة 1",
-            "ازدهار الرأسمالية الأوربية", "الإمبريالية وليدة الرأسمالية", "الضغط الاستعماري على المغرب", "الحرب العالمية الأولى"))
-        add(review(42, Component.HISTORY, "مراجعة التاريخ الشاملة 2",
-            "انهيار الإمبراطورية العثمانية", "أزمة 1929", "الأنظمة الدكتاتورية: النازية"))
-        add(review(43, Component.HISTORY, "مراجعة التاريخ الشاملة 3",
-            "الحرب العالمية الثانية", "القضية الفلسطينية", "المغرب: الكفاح من أجل الاستقلال"))
-        add(review(44, Component.HISTORY, "مراجعة التاريخ الشاملة 4",
-            "بناء الدولة المغربية الحديثة", "المغرب: الكفاح من أجل الاستقلال", "القضية الفلسطينية"))
-        add(review(45, Component.GEOGRAPHY, "مراجعة المغرب العربي",
-            "المغرب العربي: الوحدة والتنوع", "المغرب العربي: التكامل والتحديات", "اتحاد المغرب العربي"))
-        add(review(46, Component.GEOGRAPHY, "مراجعة التكتلات الإقليمية",
-            "الاتحاد الأوربي: الإمكانيات", "الاتحاد الأوربي: الاندماج والمنافسة", "معيقات التكتلات الجهوية", "اتحاد المغرب العربي"))
-        add(review(47, Component.GEOGRAPHY, "مراجعة القوى الاقتصادية",
-            "الولايات المتحدة قوة عالمية", "اليابان قوة تكنولوجية", "روسيا ورهانات التحول"))
-        add(review(48, Component.GEOGRAPHY, "مراجعة النماذج التنموية",
-            "مصر نموذج تنموي عربي", "نيجيريا بين الغنى والضعف", "الولايات المتحدة قوة عالمية"))
-        add(review(49, Component.GEOGRAPHY, "مراجعة الجغرافيا الشاملة 1",
-            "المغرب العربي: الوحدة والتنوع", "المغرب العربي: التكامل والتحديات", "اتحاد المغرب العربي", "الاتحاد الأوربي: الإمكانيات"))
-        add(review(50, Component.GEOGRAPHY, "مراجعة الجغرافيا الشاملة 2",
-            "الاتحاد الأوربي: الاندماج والمنافسة", "معيقات التكتلات الجهوية", "الولايات المتحدة قوة عالمية"))
-        add(review(51, Component.GEOGRAPHY, "مراجعة الجغرافيا الشاملة 3",
-            "اليابان قوة تكنولوجية", "روسيا ورهانات التحول", "مصر نموذج تنموي عربي", "نيجيريا بين الغنى والضعف"))
-        add(review(52, Component.GEOGRAPHY, "مراجعة النهج الجغرافي",
-            "النهج الجغرافي", "معيقات التكتلات الجهوية"))
-        add(review(53, Component.CITIZENSHIP, "مراجعة المشاركة والمجتمع",
-            "المشاركة حق وواجب", "معالجة مشكل اجتماعي", "مسؤولية الدولة"))
-        add(review(54, Component.CITIZENSHIP, "مراجعة التضامن والتخليق",
-            "مؤسسة محمد الخامس للتضامن", "تخليق الحياة العامة", "حقوقي الدستورية"))
-        add(review(55, Component.CITIZENSHIP, "مراجعة التراث والموارد",
-            "الحفاظ على التراث", "الحفاظ على الموارد الطبيعية", "نتقاسم الكرة الأرضية"))
-        add(review(56, Component.CITIZENSHIP, "مراجعة المغرب والعالم",
-            "المغرب وحوار الأديان", "المغرب والسلم العالمي", "برامج إعلامية لقيم المواطنة"))
-        add(review(57, Component.CITIZENSHIP, "مراجعة المواطنة الشاملة 1",
-            "المشاركة حق وواجب", "معالجة مشكل اجتماعي", "مسؤولية الدولة", "مؤسسة محمد الخامس للتضامن"))
-        add(review(58, Component.CITIZENSHIP, "مراجعة المواطنة الشاملة 2",
-            "تخليق الحياة العامة", "حقوقي الدستورية", "الحفاظ على التراث", "الحفاظ على الموارد الطبيعية"))
-        add(review(59, Component.CITIZENSHIP, "مراجعة المواطنة الشاملة 3",
-            "نتقاسم الكرة الأرضية", "المغرب وحوار الأديان", "المغرب والسلم العالمي", "برامج إعلامية لقيم المواطنة"))
-        add(review(60, Component.HISTORY, "الامتحان الكبير — كل المكونات",
-            "ازدهار الرأسمالية الأوربية", "الحرب العالمية الثانية", "المغرب: الكفاح من أجل الاستقلال", "المغرب العربي: الوحدة والتنوع", "الاتحاد الأوربي: الإمكانيات", "الولايات المتحدة قوة عالمية", "الحفاظ على التراث", "نتقاسم الكرة الأرضية"))
-    }
-
-    val size: Int get() = stages.size
-
-    fun stageAt(stage: Int): AdventureStage = stages[((stage - 1).coerceIn(0, stages.size - 1))]
-}
-
-/**
- * اسم وصفي لكل مستوى (1..20) — يظهر في بطاقة المستوى.
- * v1.9: الاسم يطابق محتوى المستوى حرفياً — المستويات تدور في حلقة من 4 أنواع:
- * تشخيص (QCM+صح/خطأ) → تعميق (+فراغ) → ترتيب زمني → تصنيف، مع ترقيم الدورة.
- */
-fun levelTitle(lv: Int): String {
-    val cycle = (lv - 1) / 4 + 1   // رقم الدورة (كل 4 مستويات)
-    return when ((lv - 1) % 4) {
-        0 -> if (lv <= 4) "المستوى $lv — تشخيص: QCM وصح/خطأ" else "المستوى $lv — تشخيص الدورة $cycle: QCM وصح/خطأ"
-        1 -> if (lv <= 4) "المستوى $lv — تعميق: + إكمال الفراغ" else "المستوى $lv — تعميق الدورة $cycle: + إكمال الفراغ"
-        2 -> if (lv <= 4) "المستوى $lv — ترتيب زمني بالسحب" else "المستوى $lv — ترتيب زمني بالدورة $cycle بالسحب"
-        else -> if (lv <= 4) "المستوى $lv — تصنيف بالسحب والإفلات" else "المستوى $lv — تصنيف الدورة $cycle بالسحب والإفلات"
-    }
-}
+/** إجمالي مستويات المغامرة عبر كل الجزر (لعرض التقدم في الرئيسية) */
+fun totalLevels(): Int = AdventureIslands.totalLevels
 
 /** غلاف لسؤال قابل للتعديل (تتبع الجواب) */
 class QuizItem(val question: Question) {
@@ -172,8 +46,9 @@ fun AdventureScreen(
     onExit: () -> Unit,
     onFinishedStage: (stage: Int, xpGained: Int, coinsGained: Int, bestStreak: Int) -> Unit
 ) {
-    var phase by remember { mutableStateOf("map") }        // map | levels | play | result
-    var currentStage by remember(player.adventureStage) { mutableIntStateOf(player.adventureStage.coerceIn(1, AdventureMap.size)) }
+    var phase by remember { mutableStateOf("islands") }   // islands | stages | levels | play | result
+    var currentIsland by remember { mutableIntStateOf(1) }
+    var currentStage by remember { mutableIntStateOf(1) }
     var quiz by remember { mutableStateOf(listOf<QuizItem>()) }
     var fillTasks by remember { mutableStateOf(listOf<FillBlank>()) }
     var orderTasks by remember { mutableStateOf(listOf<OrderItem>()) }
@@ -188,76 +63,30 @@ fun AdventureScreen(
     var bestStreak by remember { mutableIntStateOf(0) }
     var runStreak by remember { mutableIntStateOf(0) }
     var playingStage by remember { mutableIntStateOf(1) }
-    var playingLevel by remember { mutableIntStateOf(1) }
+    var playingLevel by remember { mutableIntStateOf(0) }
     // حالة إجابة الأسئلة التفاعلية (فراغ/ترتيب/تصنيف): معرّف العنصر المجاب
     var answeredFill by remember { mutableStateOf(-1) }
     var answeredOrder by remember { mutableStateOf(-1) }
     var answeredSort by remember { mutableStateOf(-1) }
 
     /**
-     * v1.9: تجهيز أسئلة المستوى — أسئلة فريدة لا تتكرر داخل المرحلة وتحترم اسم المستوى.
-     * 1) بذرة حتمية (seed) ثابتة = (المرحلة × 1000 + المستوى): نفس المستوى = نفس الأسئلة دائماً — الاسم يطابق المحتوى.
-     * 2) إزاحة حتمية عبر المستويات: المستوى n يبدأ من عنصر n×d من مجموعة المرحلة — كل مستوى
-     *    يستهلك أسئلة مختلفة، فلا يتكرر سؤال داخل المرحلة الواحدة إلا بعد استنفاد المجموعة
-     *    (عندها يُكمل بالمتبقي ثم يدور بترتيب مغاير).
-     * 3) أنواع الأسئلة تطابق اسم المستوى حرفياً:
-     *    - مستويات «تشخيص» (1، 5، 9...) → QCM + صح/خطأ فقط
-     *    - مستويات «تعميق» (2، 6، 10...) → QCM + صح/خطأ + إكمال الفراغ
-     *    - مستويات «ترتيب» (3، 7، 11...) → QCM + ترتيب زمني بالسحب
-     *    - مستويات «تصنيف» (4، 8، 12...) → QCM + تصنيف بالسحب والإفلات
+     * v2.0: تجهيز أسئلة المستوى من باني المحتوى الحتمي — أسئلة الدرس دون تكرار
+     * داخل المرحلة (حصص منضبطة بين المستويات) وإكمال تعايشي من المكونات عند اللزوم.
      */
-    fun startLevel(stage: Int, level: Int) {
-        val st = AdventureMap.stageAt(stage)
-        playingStage = stage
-        playingLevel = level
-        // v1.9: بذرة المرحلة ثابتة — ترتيب أسئلة المرحلة واحد، والمستويات تستطفح منه تباعاً
-        val stageRnd = java.util.Random(stage.toLong() * 1000L)
-        // v1.9: أسئلة من دروس المرحلة (مرحلة درس = درس واحد؛ مرحلة مراجعة = عدة دروس)
-        val lessonNames = st.lessonNames
-        val sameComponent = QuestionBank.allQuestions.filter { it.component == st.component }
-        val lessonPool = sameComponent.filter {
-            lessonNames.any { ln -> it.lessonName.contains(ln.substringBefore(':'), ignoreCase = true) || it.lessonName == ln }
-        }
-        // v1.9: إن لم تكفِ أسئلة دروس المرحلة (20 مستوى × 10) نرقّي إلى أسئلة المكون كاملاً
-        val mcqPool = if (lessonPool.size >= QUESTIONS_PER_LEVEL * 2) lessonPool else (lessonPool + sameComponent.filter { it !in lessonPool })
-        val tfPool = mcqPool.filter { it.type == QuestionType.TRUE_FALSE }
-        val mcqOnly = mcqPool.filter { it.type == QuestionType.MCQ }.withShuffledChoices()
-        // v1.9: خلط المرحلة الواحد (ثابت لكل مستوياتها) — نفس المرحلة = نفس مجموعة الأسئلة
-        val mcqShuffled = mcqOnly.shuffled(stageRnd)
-        val tfShuffled = tfPool.shuffled(stageRnd)
-        // v1.9: أنواع مطابقة لاسم المستوى حرفياً — بلا مفاجآت
-        val phaseKind = (level - 1) % 4   // 0 تشخيص، 1 تعميق، 2 ترتيب، 3 تصنيف
-        val nFill = if (phaseKind == 1) 2 else 0
-        val nOrder = if (phaseKind == 2) 1 else 0
-        val nSort = if (phaseKind == 3) 1 else 0
-        // v1.9: المؤشر الاستهلاكي التراكمي — المستوى n يستهلك من موضع مجموع ما استهلكته
-        // المستويات قبله: كل سؤال يُستهلك مرة واحدة كاملة قبل أن تعيد الدورة استخدامه
-        // (فجوة ≥ floor(pool/need) مستوى بين تكرار أي سؤال — أدنى تكرار رياضي ممكن)
-        val need = maxOf(QUESTIONS_PER_LEVEL - nFill - nOrder - nSort - 2, 1)
-        val mcqCursor = ((level - 1) * 8) % maxOf(mcqShuffled.size, 1)   // 8 = متوسط استهلاك مستوى
-        val rotatedMcq = mcqShuffled.drop(mcqCursor) + mcqShuffled.take(mcqCursor)
-        val chosenMcq = rotatedMcq.take(need)
-        // v1.9: صح/خطأ بمؤشر تراكمي مستقل (2 لكل مستوى)
-        val tfCursor = ((level - 1) * 2) % maxOf(tfShuffled.size, 1)
-        val rotatedTf = tfShuffled.drop(tfCursor) + tfShuffled.take(tfCursor)
-        val chosenTf = rotatedTf.take(2)
-        // ترتيب داخل المستوى حتمي أيضاً (نفس المستوى = نفس التجربة دائماً)
-        val levelRnd = java.util.Random(stage.toLong() * 1000L + level.toLong())
-        quiz = (chosenMcq + chosenTf).shuffled(levelRnd).map { QuizItem(it) }
+    fun startLevel(stageId: Int, levelInStage: Int) {
+        val st = AdventureIslands.stageAt(stageId)
+        val lv = st.levels[levelInStage]
+        val abs = AdventureIslands.absoluteLevelIndex(stageId, levelInStage)
+        val prep = LevelContent.prepare(st, lv, abs)
+        playingStage = stageId
+        playingLevel = levelInStage
+        quiz = prep.quiz.map { QuizItem(it) }
+        fillTasks = prep.fills
+        orderTasks = prep.orders
+        sortTasks = prep.sorts
         qIndex = 0; hearts = 3; score = 0; runStreak = 0; bestStreak = 0
         selected = -1; shakeFlag = false
         answeredFill = -1; answeredOrder = -1; answeredSort = -1
-        // v1.9: الفراغ/الترتيب/التصنيف بمؤشر تراكمي مستقل لكل نوع (لا تكرار قبل اكتمال الدورة)
-        val comp = st.component
-        val fillsAll = QuestionBankExtra.fillBlanks.filter { it.component == comp }.shuffled(stageRnd)
-        val ordersAll = QuestionBankExtra.orderItems.filter { it.component == comp }.shuffled(stageRnd)
-        val sortsAll = QuestionBankExtra.sortItems.filter { it.component == comp }.shuffled(stageRnd)
-        val fillCursor = ((level - 1) / 4 * 2) % maxOf(fillsAll.size, 1)     // مستويات التعميق فقط (1 من كل 4)
-        val orderCursor = ((level - 1) / 4 * 1) % maxOf(ordersAll.size, 1)   // مستويات الترتيب فقط
-        val sortCursor = ((level - 1) / 4 * 1) % maxOf(sortsAll.size, 1)     // مستويات التصنيف فقط
-        fillTasks = if (nFill > 0) (fillsAll.drop(fillCursor) + fillsAll.take(fillCursor)).take(nFill) else emptyList()
-        orderTasks = if (nOrder > 0) (ordersAll.drop(orderCursor) + ordersAll.take(orderCursor)).take(nOrder) else emptyList()
-        sortTasks = if (nSort > 0) (sortsAll.drop(sortCursor) + sortsAll.take(sortCursor)).take(nSort) else emptyList()
         phase = "play"
     }
 
@@ -278,139 +107,147 @@ fun AdventureScreen(
         }
     }
 
-    // ============ مشهد الخريطة: اختيار المرحلة ============
-    if (phase == "map") {
+    /** مستوى مطلق (0-based) مفتوح؟ */
+    fun unlocked(abs: Int): Boolean = abs < player.adventureLevel
+
+    // ============ مشهد الجزر: اختيار الجزيرة ============
+    if (phase == "islands") {
         Column(
             Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("🗺️ خريطة المغامرة", color = Color.White, style = HeadingStyles.screenTitle, textAlign = TextAlign.Center)
+            Text("🏝 أرخبيل المغامرة", color = Color.White, style = HeadingStyles.screenTitle, textAlign = TextAlign.Center)
             Text(
-                "60 مرحلة × 20 مستوى — كل مستوى 10 أسئلة\n35 مرحلة دروس المقرر + 25 مرحلة مراجعة مركّبة",
+                "${AdventureIslands.stageCount} مرحلة (${QuestionBank.lessons.size} درساً) • ${AdventureIslands.totalLevels} مستوى (محوراً)\nأسئلة كل مستوى مستخرجة من درس محوره دون تكرار",
                 color = Color(0xFFD7DEE8), fontSize = 12.sp, textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(14.dp))
-            // شبكة المراحل: 6 أعمدة (10 صفوف) داخل ارتفاع مضبوط — تمرير داخلي مريح
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(6),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().height(620.dp)
-            ) {
-                items(AdventureMap.stages) { st ->
-                    val clearedAll = levelIndex(st.id, LEVELS_PER_STAGE) < player.adventureLevel
-                    val anyUnlocked = st.id <= player.adventureStage
-                    val isChosen = st.id == currentStage
-                    StageBadge(
-                        stage = st.id,
-                        unlocked = anyUnlocked,
-                        cleared = clearedAll,
-                        modifier = Modifier
-                            .pulse(minScale = 1f, maxScale = if (isChosen) 1.12f else 1f, period = if (isChosen) 900 else 6000)
-                            .border(
-                                width = if (isChosen) 3.dp else 0.dp,
-                                color = if (isChosen) Color(0xFFFFD54F) else Color.Transparent,
-                                shape = RoundedCornerShape(8.dp)
-                            ),
-                        onClick = if (anyUnlocked) {
-                            {
-                                SoundManager.play(SoundManager.Sfx.CLICK)
-                                currentStage = st.id
-                            }
-                        } else null
-                    )
-                }
+            Spacer(Modifier.height(16.dp))
+
+            AdventureIslands.islands.forEach { island ->
+                val firstAbs = AdventureIslands.firstLevelIndexOf(island.stages.first().id)
+                val islandUnlocked = unlocked(firstAbs)
+                val doneLevels = (0 until island.levelCount).count { unlocked(firstAbs + it + 1) }
+                IslandCard(
+                    emoji = island.kind.emoji,
+                    name = island.kind.label,
+                    tagline = island.tagline,
+                    stageCount = island.stages.size,
+                    levelCount = island.levelCount,
+                    doneLevels = doneLevels,
+                    color = island.color,
+                    unlocked = islandUnlocked,
+                    onClick = if (islandUnlocked) {
+                        {
+                            SoundManager.play(SoundManager.Sfx.CLICK)
+                            currentIsland = island.id
+                            phase = "stages"
+                        }
+                    } else null
+                )
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            // زر واحد يحمل اسم المرحلة المختارة (v1.8: داكن بإطار ذهبي ونص فاتح ساطع)
-            val chosen = AdventureMap.stageAt(currentStage)
-            val statusLabel = when {
-                levelIndex(chosen.id, LEVELS_PER_STAGE) < player.adventureLevel ->
-                    "منجزة ✓ — أعد أي مستوى للمراجعة"
-                levelIndex(chosen.id, 1) <= player.adventureLevel -> "أكملت بعض مستوياتها"
-                else -> "متاحة الآن ▶"
-            }
-            Button(
-                onClick = {
-                    SoundManager.play(SoundManager.Sfx.START)
-                    phase = "levels"
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (levelIndex(chosen.id, LEVELS_PER_STAGE) < player.adventureLevel) Color(0xFF1E3A2A) else Color(0xFF1C2640)
-                ),
-                border = androidx.compose.foundation.BorderStroke(2.5.dp, Color(0xFFFFB300)),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "▶ ${chosen.kind.label} ${chosen.id}: ${chosen.title}",
-                        fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        color = Color(0xFFFFECB3), textAlign = TextAlign.Center, lineHeight = 20.sp
-                    )
-                    Text(statusLabel, fontSize = 10.5.sp, color = Color(0xFFB0BEC5))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
+
+            Spacer(Modifier.height(4.dp))
             TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }
+        }
+        return
+    }
+
+    // ============ مشهد المراحل داخل الجزيرة ============
+    if (phase == "stages") {
+        val island = AdventureIslands.islandAt(currentIsland)
+        Column(
+            Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "${island.kind.emoji} ${island.kind.label}",
+                color = Color.White, style = HeadingStyles.screenTitle, textAlign = TextAlign.Center
+            )
+            Text(island.tagline, color = Color(0xFFD7DEE8), fontSize = 12.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+
+            island.stages.forEach { st ->
+                val firstAbs = AdventureIslands.firstLevelIndexOf(st.id)
+                val stUnlocked = unlocked(firstAbs)
+                val stDone = st.levels.indices.count { unlocked(firstAbs + it + 1) }
+                StageCard(
+                    number = st.id,
+                    kindLabel = st.kind.label,
+                    title = st.title,
+                    levelCount = st.levels.size,
+                    doneLevels = stDone,
+                    color = island.color,
+                    unlocked = stUnlocked,
+                    onClick = if (stUnlocked) {
+                        {
+                            SoundManager.play(SoundManager.Sfx.CLICK)
+                            currentStage = st.id
+                            phase = "levels"
+                        }
+                    } else null
+                )
+                Spacer(Modifier.height(9.dp))
+            }
+
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { SoundManager.play(SoundManager.Sfx.WHOOSH); phase = "islands" }) {
+                Text("⬅ رجوع للجزر", color = Color(0xFF9FA8DA))
+            }
         }
         return
     }
 
     // ============ مشهد المستويات داخل المرحلة ============
     if (phase == "levels") {
-        val st = currentStage.coerceIn(1, AdventureMap.size)
-        val stg = AdventureMap.stageAt(st)
+        val st = AdventureIslands.stageAt(currentStage)
+        val firstAbs = AdventureIslands.firstLevelIndexOf(st.id)
         Column(
             Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "🗺️ ${if (stg.kind == StageKind.REVIEW) "مرحلة مراجعة" else "المرحلة $st"}: ${stg.title}",
+                "${if (st.kind == StageKind.FINAL) "🏆" else if (st.kind == StageKind.MIXED) "⚖️" else "📘"} ${st.title}",
                 color = Color.White, style = HeadingStyles.sectionTitle, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                "${stg.component.label} — 20 مستوى × 10 أسئلة",
+                "${st.kind.label} • ${st.levels.size} مستويات (محاور) — أسئلة كل مستوى من درسه دون تكرار",
                 color = Color(0xFFD7DEE8), fontSize = 12.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(14.dp))
 
-            // v1.8: عرض 20 مستوى في شبكة عمودين (بطاقات مدمجة قابلة للتمرير)
-            (1..LEVELS_PER_STAGE).chunked(2).forEach { rowLevels ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowLevels.forEach { lv ->
-                        val unlocked = levelIndex(st, lv) <= player.adventureLevel
-                        val cleared = levelIndex(st, lv) < player.adventureLevel
-                        LevelTile(
-                            level = lv,
-                            title = levelTitle(lv),
-                            unlocked = unlocked,
-                            cleared = cleared,
-                            onClick = if (unlocked) { { startLevel(st, lv) } } else null,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (rowLevels.size == 1) Spacer(Modifier.weight(1f))
-                }
+            st.levels.forEachIndexed { i, lv ->
+                val abs = firstAbs + i
+                LevelTile(
+                    level = i + 1,
+                    title = lv.title,
+                    subtitle = "${lv.component.label} — محور الدرس",
+                    unlocked = unlocked(abs),
+                    cleared = unlocked(abs + 1),
+                    onClick = if (unlocked(abs)) { { startLevel(st.id, i) } } else null
+                )
                 Spacer(Modifier.height(8.dp))
             }
 
             Spacer(Modifier.height(6.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("📘 ملخص ${if (stg.kind == StageKind.REVIEW) "المرحلة" else "الدرس"}", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "📘 ملخص ${if (st.kind == StageKind.LESSON) "الدرس" else "المرحلة"}",
+                        color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, fontSize = 14.sp
+                    )
                     Spacer(Modifier.height(4.dp))
-                    Text(stg.summary, color = Color.White, fontSize = 12.sp, lineHeight = 19.sp)
-                    if (stg.keyTerms.isNotEmpty()) {
+                    Text(st.summary, color = Color.White, fontSize = 12.sp, lineHeight = 19.sp)
+                    if (st.keyTerms.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
-                        Text("🔑 ${stg.keyTerms.joinToString(" • ")}", color = Color(0xFFFFD54F), fontSize = 11.sp)
+                        Text("🔑 ${st.keyTerms.joinToString(" • ")}", color = Color(0xFFFFD54F), fontSize = 11.sp)
                     }
                 }
             }
             Spacer(Modifier.height(10.dp))
-            TextButton(onClick = { SoundManager.play(SoundManager.Sfx.WHOOSH); phase = "map" }) {
-                Text("⬅ رجوع للخريطة", color = Color(0xFF9FA8DA))
+            TextButton(onClick = { SoundManager.play(SoundManager.Sfx.WHOOSH); phase = "stages" }) {
+                Text("⬅ رجوع لمراحل الجزيرة", color = Color(0xFF9FA8DA))
             }
         }
         return
@@ -438,12 +275,16 @@ fun AdventureScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                val stg = AdventureMap.stageAt(playingStage)
+                val stg = AdventureIslands.stageAt(playingStage)
+                val lv = stg.levels.getOrNull(playingLevel)
+                val totalItems = answeredTotal + fillTasks.size + orderTasks.size + sortTasks.size
                 ResultBoard(
                     emoji = if (passed) "🎉" else "💪",
-                    title = if (passed) "أنجزت المستوى $playingLevel من المرحلة $playingStage" else "استنفدت القلوب",
-                    subtitle = stg.title,
-                    stars = if (passed && answeredTotal > 0) ((quiz.count { it.answeredCorrectly } + fillTasks.size + orderTasks.size + sortTasks.size) * 5 / (answeredTotal + fillTasks.size + orderTasks.size + sortTasks.size)).coerceIn(0, 5) else 0,
+                    title = if (passed) "أنجزت «${lv?.title ?: ""}»" else "استنفدت القلوب",
+                    subtitle = "${stg.kind.label} ${stg.id}: ${stg.title}",
+                    stars = if (passed && totalItems > 0)
+                        ((quiz.count { it.answeredCorrectly } + fillTasks.size + orderTasks.size + sortTasks.size) * 5 / totalItems).coerceIn(0, 5)
+                    else 0,
                     stats = listOf(
                         "$score" to "النقاط المكتسبة",
                         "$xpGain" to "مكسب الخبرة XP",
@@ -456,7 +297,10 @@ fun AdventureScreen(
                             Spacer(Modifier.height(8.dp))
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E))) {
                                 Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("📘 ملخص ${if (stg.kind == StageKind.REVIEW) "المرحلة" else "الدرس"}", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(
+                                        "📘 ملخص ${if (stg.kind == StageKind.LESSON) "الدرس" else "المرحلة"}",
+                                        color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, fontSize = 14.sp
+                                    )
                                     Spacer(Modifier.height(6.dp))
                                     Text(stg.summary, color = Color.White, fontSize = 13.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
                                     if (stg.keyTerms.isNotEmpty()) {
@@ -472,11 +316,11 @@ fun AdventureScreen(
                         SoundManager.play(SoundManager.Sfx.CLICK)
                         phase = "levels"
                     },
-                    shareText = "🎓 مغامرة الاجتماعيات\n" +
-                        (if (passed) "🎉 أنجزت المستوى $playingLevel من المرحلة $playingStage" else "💪 جاّد في المستوى $playingLevel من المرحلة $playingStage") +
-                        "\n📋 الدرس: " + (stg.title) +
+                    shareText = "🎓 مغامرة الاجتماعيات — أرخبيل الجزر\n" +
+                        (if (passed) "🎉 أنجزت «${lv?.title ?: ""}»" else "💪 جاّد في «${lv?.title ?: ""}»") +
+                        "\n📋 المرحلة: ${stg.title}" +
                         "\n⭐ النقاط: $score | 🔥 أفضل متتالية: $bestStreak" +
-                        "\n🗺️ مستوياتي المنجزة: ${player.adventureLevel}/${totalLevels()}" +
+                        "\n🏝 مستوياتي المنجزة: ${player.adventureLevel - 1}/${AdventureIslands.totalLevels}" +
                         "\n📱 جرّب التطبيق: مغامرة الاجتماعيات — السنة الثالثة إعدادي"
                 )
             }
@@ -492,7 +336,7 @@ fun AdventureScreen(
     val currentOrder = orderTasks.getOrNull(qIndex - quiz.size - fillTasks.size)
     val currentSort = sortTasks.getOrNull(qIndex - quiz.size - fillTasks.size - orderTasks.size)
     val q = quiz.getOrNull(qIndex)
-    if (qIndex >= totalItems) {
+    if (totalItems == 0 || qIndex >= totalItems) {
         phase = "result"
         return
     }
@@ -517,6 +361,9 @@ fun AdventureScreen(
         }
     }
 
+    val playStg = AdventureIslands.stageAt(playingStage)
+    val playLv = playStg.levels.getOrNull(playingLevel)
+
     Box(Modifier.fillMaxSize().animatedGameBackground()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -526,7 +373,7 @@ fun AdventureScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("❤️".repeat(hearts.coerceAtLeast(0)), fontSize = 16.sp)
                 Spacer(Modifier.weight(1f))
-                Text("م$playingLevel • سؤال ${qIndex + 1}/$totalItems", color = Color.White, fontSize = 13.sp)
+                Text("م${playingLevel + 1} • سؤال ${qIndex + 1}/$totalItems", color = Color.White, fontSize = 13.sp)
                 Spacer(Modifier.weight(1f))
                 Text("⭐ $score", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold)
             }
@@ -538,7 +385,7 @@ fun AdventureScreen(
             if (q != null) {
                 QuestionCard(
                     text = q.question.prompt,
-                    tag = "${q.question.component.label} • ${q.question.difficulty.label} • ${AdventureMap.stageAt(playingStage).title}"
+                    tag = "${q.question.component.label} • ${q.question.difficulty.label} • ${playStg.title}"
                 )
                 Spacer(Modifier.height(16.dp))
                 q.question.choices.forEachIndexed { i, choice ->
@@ -576,7 +423,7 @@ fun AdventureScreen(
                             .heightIn(min = 56.dp)
                             .shake(shakeFlag && selected == i && i != q.question.correctIndex)
                     ) {
-                        // v1.8: النص الطويل يلتف على عدة أسطر بدل الاقتصاد — لا اختفاء بعد الآن
+                        // النص الطويل يلتف على عدة أسطر بدل الاقتصاد — لا اختفاء بعد الآن
                         Text(
                             choice, color = Color.White, fontSize = 15.5.sp, textAlign = TextAlign.Center,
                             lineHeight = 21.sp, modifier = Modifier.fillMaxWidth()
@@ -651,20 +498,182 @@ fun AdventureScreen(
     }
 }
 
+// ============ بطاقات المشاهد ============
+
+/** بطاقة جزيرة في الأرخبيل — كبيرة واضحة مع تقدمها وقفلها */
+@Composable
+private fun IslandCard(
+    emoji: String,
+    name: String,
+    tagline: String,
+    stageCount: Int,
+    levelCount: Int,
+    doneLevels: Int,
+    color: Long,
+    unlocked: Boolean,
+    onClick: (() -> Unit)?
+) {
+    val pct = if (levelCount > 0) doneLevels.toFloat() / levelCount else 0f
+    Card(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        colors = CardDefaults.cardColors(
+            containerColor = if (unlocked) Color(0xFF1C2640) else Color(0xFF141A28)
+        ),
+        shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(6.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            2.5.dp,
+            if (unlocked) Color(color) else Color(0xFF546E7A)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(emoji, fontSize = 34.sp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        name, color = if (unlocked) Color.White else Color(0xFF8CA0B3),
+                        style = HeadingStyles.sectionTitle
+                    )
+                    Text(
+                        "$stageCount مراحل (دروس) • $levelCount مستويات (محاور)",
+                        color = Color(0xFFB0BEC5), fontSize = 11.5.sp
+                    )
+                }
+                Text(
+                    if (unlocked) "▶" else "🔒",
+                    color = if (unlocked) Color(0xFFFFD54F) else Color(0xFF546E7A),
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                tagline, color = Color(0xFFD7DEE8), fontSize = 11.sp, lineHeight = 15.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LinearProgressIndicator(
+                    progress = { pct },
+                    color = if (unlocked) Color(color) else Color(0xFF546E7A),
+                    trackColor = Color(0xFF26304E),
+                    modifier = Modifier.weight(1f).height(8.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (!unlocked) "🔒 أكمِل الجزيرة السابقة"
+                    else if (doneLevels >= levelCount) "منجزة بالكامل 🏆"
+                    else "منجز $doneLevels/$levelCount",
+                    color = if (doneLevels >= levelCount && unlocked) Color(0xFF66BB6A)
+                    else if (unlocked) Color(0xFFFFD54F) else Color(0xFF8CA0B3),
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/** بطاقة مرحلة داخل الجزيرة — رقم + نوع + عنوان + تقدم محاورها */
+@Composable
+private fun StageCard(
+    number: Int,
+    kindLabel: String,
+    title: String,
+    levelCount: Int,
+    doneLevels: Int,
+    color: Long,
+    unlocked: Boolean,
+    onClick: (() -> Unit)?
+) {
+    val complete = levelCount > 0 && doneLevels >= levelCount
+    Card(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        colors = CardDefaults.cardColors(
+            containerColor = when {
+                complete -> Color(0xFF1E3A2A)
+                unlocked -> Color(0xFF20304F)
+                else -> Color(0xFF141A28)
+            }
+        ),
+        shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(4.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            2.dp,
+            when {
+                complete -> Color(0xFF66BB6A)
+                unlocked -> Color(0xFFFFB300)
+                else -> Color(0xFF546E7A)
+            }
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(Color(0xFF0D1117), RoundedCornerShape(11.dp))
+                    .border(1.5.dp, Color(color), RoundedCornerShape(11.dp))
+            ) {
+                Text(
+                    if (complete) "✓" else if (unlocked) "$number" else "🔒",
+                    color = Color(color), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        color = Color(color).copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            kindLabel, color = Color.White, fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    if (unlocked) {
+                        Text(
+                            "المرحلة $number", color = Color(0xFFB0BEC5),
+                            fontSize = 10.sp, fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    title, color = Color(0xFFF4F6FB), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (levelCount > 0) "منجز $doneLevels/$levelCount محاور" else "",
+                    color = if (complete) Color(0xFF66BB6A) else Color(0xFFB0BEC5),
+                    fontSize = 10.sp
+                )
+            }
+        }
+    }
+}
+
 /**
- * بطاقة مستوى داخل المرحلة (v1.8: بطاقة داكنة قارية بإطار ملوّن ونص فاتح ساطع،
- * شارة رقمية داكنة بحد ملوّن ورقم فاتح — بناء على طلب المستخدم)
+ * بطاقة مستوى داخل المرحلة (v2.0): المستوى = محور الدرس — الاسم يطابق محتواه
+ * (أسئلة المستوى مستخرجة من محور درسه دون تكرار).
  */
 @Composable
 private fun LevelTile(
     level: Int,
     title: String,
+    subtitle: String,
     unlocked: Boolean,
     cleared: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    onClick: (() -> Unit)?
 ) {
-    // ألوان الحالة: إطار ملوّن حاد يميز البطاقة الداكنة عن الخلفية الداكنة
     val bg = when {
         cleared -> Color(0xFF1E3A2A)      // داكن مخضرّ (منجز)
         unlocked -> Color(0xFF20304F)      // داكن كحلي (متاح)
@@ -682,7 +691,7 @@ private fun LevelTile(
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(4.dp),
         border = androidx.compose.foundation.BorderStroke(2.dp, accent),
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
@@ -703,13 +712,12 @@ private fun LevelTile(
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                // v1.8: الاسم يظهر فاتحاً ساطعاً ويلتف لسطرين إن طال
                 Text(
                     title, color = Color(0xFFF4F6FB), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
                     lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    if (cleared) "منجز ✓" else "10 أسئلة • 3 قلوب",
+                    if (cleared) "منجز ✓" else "$subtitle • أسئلة بلا تكرار • 3 قلوب",
                     color = Color(0xFFB0BEC5), fontSize = 10.sp, fontWeight = FontWeight.Medium
                 )
             }

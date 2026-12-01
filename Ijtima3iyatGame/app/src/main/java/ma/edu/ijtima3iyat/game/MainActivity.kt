@@ -10,6 +10,23 @@ import ma.edu.ijtima3iyat.game.ui.CairoTypography
 import ma.edu.ijtima3iyat.game.ui.screens.*
 
 /**
+ * v2.0: تحميل حالة اللاعب وترحيل تقدم المغامرة من النسخة القديمة:
+ * مقياس v1.11 (60×20=1200 مستوى) يُحوّل نسبياً إلى مقياس الجزر الجديد.
+ */
+private fun migratedPlayer(context: android.content.Context): PlayerState {
+    val loaded = GameRepository.load(context)
+    val oldScale = 1200   // إجمالي مستويات v1.11
+    val newScale = AdventureIslands.totalLevels
+    val migrated = if (loaded.adventureLevel > newScale) {
+        // ترحيل نسبي: نفس نسبة التقدم من البداية الجديدة
+        val ratio = (loaded.adventureLevel - 1).toFloat() / (oldScale - 1)
+        loaded.copy(adventureLevel = (1 + (ratio * (newScale - 1)).toInt()).coerceIn(1, newScale))
+    } else loaded
+    val stage = AdventureIslands.stageOfAbsoluteLevel((migrated.adventureLevel - 1).coerceIn(0, newScale - 1)).id
+    return if (stage != migrated.adventureStage) migrated.copy(adventureStage = stage) else migrated
+}
+
+/**
  * النشاط الرئيسي - يعمل كجسر بين الأنماط الخمسة
  * يجمع حالة اللاعب ويحفظها بين الجلسات
  */
@@ -32,9 +49,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Ijtima3iyatApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var player by remember { mutableStateOf(GameRepository.load(context)) }
+    var player by remember { mutableStateOf(migratedPlayer(context)) }
     var screen by remember { mutableStateOf("splash") }
-    // splash | home | adventure | quick | blitz | duel | match | settings | about
+    // splash | home | adventure | quick | blitz | duel | match | settings | about | review
+
+    /** v2.0: تحميل التقدم وترحيله من مقياس v1.11 القديم (1200 مستوى) إلى مقياس الجزر */
+    fun reloadPlayer() { player = migratedPlayer(context) }
 
     // ثيم اللعبة: خط Cairo + واجهة عربية كاملة الاتجاه من اليمين لليسار
     androidx.compose.material3.MaterialTheme(
@@ -73,8 +93,8 @@ fun Ijtima3iyatApp() {
                 "settings" -> SettingsScreen(
                     player = player,
                     onReset = {
-                        player = GameRepository.defaultPlayer()
-                        GameRepository.save(context, player)
+                        GameRepository.resetProgress(context)
+                        reloadPlayer()
                     },
                     onExit = { screen = "home" }
                 )
@@ -87,14 +107,14 @@ fun Ijtima3iyatApp() {
                     player = player,
                     onExit = { screen = "home" },
                     onFinishedStage = { stage, xp, coins, streak ->
-                        // v1.6: المستوى المنجز يفتح الذي يليه مباشرة؛ المرحلة تُفتح كلما وصل اللاعب أول مستوى منها
-                        val newLevel = player.adventureLevel + 1
-                        val stageOfNewLevel = ((newLevel - 1) / ma.edu.ijtima3iyat.game.ui.screens.LEVELS_PER_STAGE) + 1
+                        // v2.0: المستوى المنجز يفتح الذي يليه في سلسلة الجزر المطلقة
+                        val newLevel = (player.adventureLevel + 1).coerceAtMost(AdventureIslands.totalLevels)
+                        val stageOfNewLevel = AdventureIslands.stageOfAbsoluteLevel(newLevel - 1)
                         player = player.copy(
                             xp = player.xp + xp,
                             coins = player.coins + coins,
                             adventureLevel = newLevel,
-                            adventureStage = maxOf(player.adventureStage, stageOfNewLevel.coerceIn(1, ma.edu.ijtima3iyat.game.ui.screens.AdventureMap.size)),
+                            adventureStage = maxOf(player.adventureStage, stageOfNewLevel.id),
                             streak = maxOf(player.streak, streak)
                         )
                         GameRepository.save(context, player)
