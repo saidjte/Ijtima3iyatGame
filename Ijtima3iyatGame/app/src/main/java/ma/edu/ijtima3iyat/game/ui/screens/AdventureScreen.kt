@@ -520,7 +520,11 @@ private fun IslandCard(
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
             // v2.1: خلفية داكنة صريحة لبطاقة الجزيرة (فاتح على داكن)
-            containerColor = if (unlocked) Color(0xFF0E1526) else Color(0xFF090D16)
+            containerColor = if (unlocked) Color(0xFF0E1526) else Color(0xFF090D16),
+            // v2.2: البطاقة المقفلة معطّلة (enabled=false) فتستعمل لون الحاوية المعطّلة
+            // الذي يفترض فاتحاً في سمة Material الفاتحة — نجعله داكناً صراحةً
+            disabledContainerColor = Color(0xFF090D16),
+            disabledContentColor = Color(0xFF8CA0B3)
         ),
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(6.dp),
@@ -599,7 +603,10 @@ private fun StageCard(
                 complete -> Color(0xFF0B1E15)      // داكن مخضرّ عميق (منجزة)
                 unlocked -> Color(0xFF0E1526)      // داكن كحلي فحمي (متاحة)
                 else -> Color(0xFF090D16)         // داكن أعمق (مقفلة)
-            }
+            },
+            // v2.2: المرحلة المقفلة معطّلة — لون حاوية معطّل داكن صراحةً بدل الفاتح الافتراضي
+            disabledContainerColor = Color(0xFF090D16),
+            disabledContentColor = Color(0xFF8CA0B3)
         ),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(4.dp),
@@ -691,7 +698,12 @@ private fun LevelTile(
     Card(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
-        colors = CardDefaults.cardColors(containerColor = bg),
+        colors = CardDefaults.cardColors(
+            containerColor = bg,
+            // v2.2: المستوى المقفل معطّل — لون حاوية معطّل داكن صراحةً بدل الفاتح الافتراضي
+            disabledContainerColor = Color(0xFF090D16),
+            disabledContentColor = Color(0xFF8CA0B3)
+        ),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(4.dp),
         border = androidx.compose.foundation.BorderStroke(2.dp, accent),
