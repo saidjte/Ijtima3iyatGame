@@ -35,3 +35,27 @@ fun String.rtlSafe(): String {
     if (STARTS_LTR.containsMatchIn(out)) out = "$RLM$out"
     return out
 }
+
+/**
+ * v2.1 — خلايا الجداول في نمط المراجعة: كل شرطة '-' (أو نقطة '•') داخل الخلية
+ * تعني سطراً جديداً (المصدر يجمع عناصر التعداد في سطر واحد داخل الخلية).
+ *
+ * قاعدة القسمة الآمنة:
+ * - نُقسم فقط عند علامة يتبعها فراغ (لذا لا تُقسم النطاقات المرقّمة 1780-1810م
+ *   ولا الكلمات الموصولة بشرطة).
+ * - نُبقي العلامة نفسها في مطلع سطرها (أقصى اليمين في اتجاه RTL)
+ *   كما في بقية أنماط التعداد المعتمدة.
+ * - إن لم توجد علامة تُقسّم الخلية كسطر واحد كما هي.
+ */
+private val BULLET_MARK = Regex("(\\s|^)([-•])(?=\\s)")
+
+fun String.tableCellLines(): List<String> {
+    val t = trim()
+    if (t.isEmpty()) return listOf(t)
+    if (!t.contains('-') && !t.contains('•')) return listOf(t)
+    val lines = BULLET_MARK.replace(t, "$1\n$2")
+        .split('\n')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    return if (lines.isEmpty()) listOf(t) else lines
+}

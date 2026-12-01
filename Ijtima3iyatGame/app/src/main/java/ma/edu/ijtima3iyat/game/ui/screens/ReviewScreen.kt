@@ -29,6 +29,8 @@ import ma.edu.ijtima3iyat.game.data.ReviewLesson
 import ma.edu.ijtima3iyat.game.ui.animatedGameBackground
 import ma.edu.ijtima3iyat.game.ui.HeadingStyles
 import ma.edu.ijtima3iyat.game.ui.rtlSafe
+import ma.edu.ijtima3iyat.game.ui.tableCellLines
+import androidx.compose.ui.text.style.TextDirection
 
 /**
  * نمط المراجعة v2.0 — إصلاح احترام اتجاه الكتابة العربية (RTL):
@@ -400,7 +402,9 @@ private fun NestedBlock(text: String, compColor: Long) {
     }
 }
 
-/** الجدول: رأس ملون + شبكة حدودية + تمرير أفقي للعرض الضيق. */
+/** الجدول: رأس ملون + شبكة حدودية + تمرير أفقي للعرض الضيق.
+ *  v2.1: كل '-' (أو '•') داخل خلية الجدول تعني سطراً جديداً — كل عنصر تعداد
+ *  في مطلع سطره (أقصى اليمين في اتجاه RTL) بأسلوب فقرة صريح الاتجاه. */
 @Composable
 private fun TableBlock(rows: List<List<String>>, compColor: Long) {
     val nCols = rows.maxOf { it.size }
@@ -420,15 +424,36 @@ private fun TableBlock(rows: List<List<String>>, compColor: Long) {
                         .border(0.6.dp, Color(compColor).copy(alpha = 0.25f))
                 ) {
                     row.forEach { cell ->
-                        Text(
-                            cell.trim().rtlSafe(),
-                            color = if (isHeader) Color(compColor) else Color(0xFF263238),
-                            fontSize = if (isHeader) 12.sp else 11.5.sp,
-                            fontWeight = if (isHeader) FontWeight.ExtraBold else FontWeight.Normal,
-                            lineHeight = 17.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 7.dp)
-                        )
+                        // v2.1: كل شرطة/نقطة تعداد داخل الخلية = سطر جديد
+                        val lines = cell.tableCellLines()
+                        if (lines.size <= 1) {
+                            Text(
+                                cell.trim().rtlSafe(),
+                                color = if (isHeader) Color(compColor) else Color(0xFF263238),
+                                fontSize = if (isHeader) 12.sp else 11.5.sp,
+                                fontWeight = if (isHeader) FontWeight.ExtraBold else FontWeight.Normal,
+                                lineHeight = 17.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 7.dp)
+                            )
+                        } else {
+                            Column(
+                                Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 6.dp)
+                            ) {
+                                lines.forEach { line ->
+                                    Text(
+                                        line.rtlSafe(),
+                                        color = if (isHeader) Color(compColor) else Color(0xFF263238),
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 16.5.sp,
+                                        textAlign = TextAlign.Start,
+                                        // اتجاه فقرة صريح RTL: العلامة في مطلع السطر (يمين)
+                                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

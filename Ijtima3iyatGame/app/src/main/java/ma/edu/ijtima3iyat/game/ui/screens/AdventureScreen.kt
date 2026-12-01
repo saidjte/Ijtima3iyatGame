@@ -231,7 +231,8 @@ fun AdventureScreen(
             }
 
             Spacer(Modifier.height(6.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)), modifier = Modifier.fillMaxWidth()) {
+            // v2.1: بطاقة ملخص الدرس بخلفية داكنة منسجمة مع بطاقات المستويات
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF0E1526)), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(
                         "📘 ملخص ${if (st.kind == StageKind.LESSON) "الدرس" else "المرحلة"}",
@@ -295,7 +296,7 @@ fun AdventureScreen(
                     extraContent = {
                         if (passed) {
                             Spacer(Modifier.height(8.dp))
-                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF26304E))) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101A2C))) {
                                 Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         "📘 ملخص ${if (stg.kind == StageKind.LESSON) "الدرس" else "المرحلة"}",
@@ -518,7 +519,8 @@ private fun IslandCard(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
-            containerColor = if (unlocked) Color(0xFF1C2640) else Color(0xFF141A28)
+            // v2.1: خلفية داكنة صريحة لبطاقة الجزيرة (فاتح على داكن)
+            containerColor = if (unlocked) Color(0xFF0E1526) else Color(0xFF090D16)
         ),
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(6.dp),
@@ -558,7 +560,7 @@ private fun IslandCard(
                 LinearProgressIndicator(
                     progress = { pct },
                     color = if (unlocked) Color(color) else Color(0xFF546E7A),
-                    trackColor = Color(0xFF26304E),
+                    trackColor = Color(0xFF1A2438),
                     modifier = Modifier.weight(1f).height(8.dp)
                 )
                 Spacer(Modifier.width(10.dp))
@@ -593,9 +595,10 @@ private fun StageCard(
         enabled = onClick != null,
         colors = CardDefaults.cardColors(
             containerColor = when {
-                complete -> Color(0xFF1E3A2A)
-                unlocked -> Color(0xFF20304F)
-                else -> Color(0xFF141A28)
+                // v2.1: خلفيات داكنة صريحة لبطاقات المراحل
+                complete -> Color(0xFF0B1E15)      // داكن مخضرّ عميق (منجزة)
+                unlocked -> Color(0xFF0E1526)      // داكن كحلي فحمي (متاحة)
+                else -> Color(0xFF090D16)         // داكن أعمق (مقفلة)
             }
         ),
         shape = RoundedCornerShape(14.dp),
@@ -618,7 +621,7 @@ private fun StageCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(44.dp)
-                    .background(Color(0xFF0D1117), RoundedCornerShape(11.dp))
+                    .background(Color(0xFF060A12), RoundedCornerShape(11.dp))
                     .border(1.5.dp, Color(color), RoundedCornerShape(11.dp))
             ) {
                 Text(
@@ -675,9 +678,10 @@ private fun LevelTile(
     onClick: (() -> Unit)?
 ) {
     val bg = when {
-        cleared -> Color(0xFF1E3A2A)      // داكن مخضرّ (منجز)
-        unlocked -> Color(0xFF20304F)      // داكن كحلي (متاح)
-        else -> Color(0xFF141A28)          // داكن أعمق (مقفل)
+        // v2.1: خلفيات داكنة صريحة لبطاقات المستويات (محاور الدرس)
+        cleared -> Color(0xFF0B1E15)      // داكن مخضرّ عميق (منجز)
+        unlocked -> Color(0xFF0E1526)      // داكن كحلي فحمي (متاح)
+        else -> Color(0xFF090D16)          // داكن أعمق (مقفل)
     }
     val accent = when {
         cleared -> Color(0xFF66BB6A)      // أخضر ساطع
@@ -702,7 +706,7 @@ private fun LevelTile(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(40.dp)
-                    .background(Color(0xFF0D1117), RoundedCornerShape(10.dp))
+                    .background(Color(0xFF060A12), RoundedCornerShape(10.dp))
                     .border(1.5.dp, accent, RoundedCornerShape(10.dp))
             ) {
                 Text(
