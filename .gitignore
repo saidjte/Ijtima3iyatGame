@@ -3,3 +3,17 @@ node_modules/
 scripts/create_release_*
 *.apk
 *.zip
+# v1.9: ملفات البناء والتسليم تُستثنى من التتبع
+.gradle/
+build/
+app/build/
+Ijtima3iyatGame/.gradle/
+Ijtima3iyatGame/app/build/
+download/
+*.apk
+*.zip
+local.properties
+tools/
+upload/
+scripts/
+.env

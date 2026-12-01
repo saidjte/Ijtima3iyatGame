@@ -34,9 +34,10 @@ fun QuestionCard(text: String, tag: String, modifier: Modifier = Modifier) {
         elevation = CardDefaults.cardElevation(8.dp)
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text(tag, color = Color(0xFF9FA8DA), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            // v1.8: سطر الوسم يلتف (اسم درس طويل) — لا اقتصاد
+            Text(tag, color = Color(0xFF9FA8DA), fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp)
             Spacer(Modifier.height(8.dp))
-            Text(text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+            Text(text, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
         }
     }
 }
@@ -139,9 +140,11 @@ fun ResultBoard(
         ) {
             Text(emoji, fontSize = 44.sp)
             Spacer(Modifier.height(6.dp))
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            // v1.8: عنوان النتيجة يلتف كاملاً — لا اقتصاد مهما طال
+            Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 27.sp, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(4.dp))
-            Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, textAlign = TextAlign.Center)
+            // v1.8: العنوان الفرعي يلتف أيضاً (اسم الدرس الطويل)
+            Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 12.5.sp, textAlign = TextAlign.Center, lineHeight = 17.sp, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
             // النجوم: الممتلئة بالذهبي والفارغة باهتة
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -267,16 +270,16 @@ fun StageBadge(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    // v1.7: تباين عالٍ — بطاقات فاتحة بارزة على الخلفية الداكنة
+    // v1.8: شارة داكنة بإطار ملوّن حاد ورقم فاتح ساطع (عكس v1.7 الفاتحة بناء على طلب المستخدم)
     val bg = when {
-        cleared -> Color(0xFFE8F5E9)
-        unlocked -> Color(0xFFFFF8E1)
-        else -> Color(0xFFECEFF4)
+        cleared -> Color(0xFF1E3A2A)      // داكن مخضرّ (منجزة كلها)
+        unlocked -> Color(0xFF20304F)    // داكن كحلي (متاحة)
+        else -> Color(0xFF141A28)         // داكن أعمق (مقفلة)
     }
-    val markColor = when {
-        cleared -> Color(0xFF1B5E20)
-        unlocked -> Color(0xFFB8860B)
-        else -> Color(0xFF607D8B)
+    val accent = when {
+        cleared -> Color(0xFF66BB6A)      // أخضر ساطع
+        unlocked -> Color(0xFFFFB300)     // كهرماني ساطع
+        else -> Color(0xFF546E7A)         // رمادي مزرق باهت
     }
     val mark = when {
         cleared -> "✓"
@@ -289,8 +292,8 @@ fun StageBadge(
     ) { onClick() } else modifier
     Card(
         colors = CardDefaults.cardColors(containerColor = bg),
-        shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(2.dp, markColor.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(2.dp, accent),
         modifier = base
     ) {
         // ارتفاع أكبر (64dp) وعرض كامل العمود — هدف لمس واضح للإصبع
@@ -298,7 +301,7 @@ fun StageBadge(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxWidth().height(64.dp)
         ) {
-            Text(mark, color = markColor, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+            Text(mark, color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
         }
     }
 }

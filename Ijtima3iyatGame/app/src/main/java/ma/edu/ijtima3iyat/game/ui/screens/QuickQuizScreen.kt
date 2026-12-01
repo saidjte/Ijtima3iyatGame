@@ -189,9 +189,15 @@ fun QuickQuizScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shake(shakeFlag && selected == i && i != q.correctIndex)
-                ) { Text(choice, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center) }
+                ) {
+                    // v1.8: النص الطويل يلتف على أسطر — لا اختفاء
+                    Text(
+                        choice, color = Color.White, fontSize = 15.5.sp, textAlign = TextAlign.Center,
+                        lineHeight = 21.sp, modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             if (selected != -1) {

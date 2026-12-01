@@ -4,25 +4,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- v1.7: مقدمة الأيقونة — كتاب مفتوح + نجمة ذهبية + مسار مغامرة -->
-    <!-- الكتاب المفتوح: صفحتان كريميتان بإطار ذهبي -->
-    <path android:fillColor="#FFF8E1" android:strokeColor="#FFB300" android:strokeWidth="1.5"
-        android:pathData="M22,46 L52,38 L52,78 L22,86 Z"/>
-    <path android:fillColor="#FFFFFF" android:strokeColor="#FFB300" android:strokeWidth="1.5"
-        android:pathData="M86,46 L56,38 L56,78 L86,86 Z"/>
+    <!-- v1.8: كتاب مفتوح كريمي + كرة أرضية زمردية + نجمة ذهبية (روح الأيقونة القديمة، أنظف) -->
+    <!-- الكتاب المفتوح -->
+    <path android:fillColor="#FFFBEF" android:strokeColor="#FFB300" android:strokeWidth="1.6"
+        android:pathData="M20,62 L51,57 L51,86 L20,92 Z"/>
+    <path android:fillColor="#FFFFF6" android:strokeColor="#FFB300" android:strokeWidth="1.6"
+        android:pathData="M88,62 L57,57 L57,86 L88,92 Z"/>
     <!-- خطوط النص -->
-    <path android:strokeColor="#90A4AE" android:strokeWidth="2.2"
-        android:pathData="M29,54 L46,48.5 M29,62 L46,56.5 M29,70 L46,64.5 M62,48.5 L79,54 M62,56.5 L79,62 M62,64.5 L79,70"/>
-    <!-- مسار المغامرة المتعرج -->
-    <path android:strokeColor="#7C4DFF" android:strokeWidth="3.5" android:strokeLineCap="round"
-        android:pathData="M54,66 C46,50 38,44 46,34 C52,27 50,20 54,16"/>
-    <!-- نقاط المسار -->
-    <path android:fillColor="#FFD54F" android:pathData="M54,66 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"/>
-    <path android:fillColor="#FFD54F" android:pathData="M46,34 m-3.2,0 a3.2,3.2 0 1,1 6.4,0 a3.2,3.2 0 1,1 -6.4,0"/>
+    <path android:strokeColor="#90A0B4" android:strokeWidth="2"
+        android:pathData="M27,68 L45,65 M27,74 L45,71 M27,80 L45,77 M63,65 L81,68 M63,71 L81,74 M63,77 L81,80"/>
+    <!-- الكرة الأرضية -->
+    <path android:fillColor="#00AC79" android:strokeColor="#FFFFFF" android:strokeWidth="2"
+        android:pathData="M54,16 m-23,0 a23,23 0 1,1 46,0 a23,23 0 1,1 -46,0"/>
+    <!-- خطوط الكرة -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.4"
+        android:pathData="M54,16 m-23,0 h46 M54,16 m-23,0 a23,23 0 0,1 46,0 M44,16 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
     <!-- النجمة الذهبية -->
-    <path android:fillColor="#FFD54F" android:strokeColor="#FF8F00" android:strokeWidth="1"
-        android:pathData="M54,8 L56.5,15 L64,15 L58,20 L60.5,27.5 L54,22.5 L47.5,27.5 L50,20 L44,15 L51.5,15 Z"/>
-    <!-- شرارات -->
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round"
-        android:pathData="M30,24 L30,30 M27,27 L33,27 M78,30 L78,36 M75,33 L81,33"/>
+    <path android:fillColor="#FFD54F" android:strokeColor="#FF8F00" android:strokeWidth="0.8"
+        android:pathData="M78,12 L79.7,16.8 L84.8,17 L81,20.3 L82.2,25.2 L78,22.5 L73.8,25.2 L75,20.3 L71.2,17 L76.3,16.8 Z"/>
 </vector>

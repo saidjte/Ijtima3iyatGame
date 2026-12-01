@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import ma.edu.ijtima3iyat.game.audio.SoundManager
 import ma.edu.ijtima3iyat.game.data.*
 import ma.edu.ijtima3iyat.game.ui.*
+import ma.edu.ijtima3iyat.game.ui.HeadingStyles
 
 /**
  * الشاشة الرئيسية: بروفايل اللاعب + بطاقات الأنماط الخمسة
@@ -56,7 +57,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🎓 مغامرة الاجتماعيات", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text("🎓 مغامرة الاجتماعيات", color = Color.White, style = HeadingStyles.screenTitle)
                 Text("ملخصات دروس الثالثة إعدادي — تاريخ • جغرافيا • مواطنة", color = Color(0xFF9FA8DA), fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(14.dp))
                 Text(levelTitle(player.level), color = Color(0xFFFFD54F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -68,7 +69,7 @@ fun HomeScreen(
                     listOf(
                         "⭐ ${player.xp}" to "نقاط الخبرة",
                         "🪙 ${player.coins}" to "العملات",
-                        "🗺️ ${player.adventureLevel - 1}/210" to "مستويات منجزة",
+                        "🗺️ ${player.adventureLevel - 1}/${ma.edu.ijtima3iyat.game.ui.screens.totalLevels()}" to "مستويات منجزة",
                         "🔥 ${player.streak}" to "أفضل متتالية"
                     )
                 )
@@ -81,7 +82,7 @@ fun HomeScreen(
 
         // بطاقات الأنماط
         ModeCard(
-            emoji = "🗺️", title = "المغامرة", desc = "35 مرحلة × 6 مستويات × 10 أسئلة — اختيار، فراغ، ترتيب وتصنيف بالسحب",
+            emoji = "🗺️", title = "المغامرة", desc = "60 مرحلة × 20 مستوى × 10 أسئلة — اختيار، فراغ، ترتيب وتصنيف بالسحب",
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
         ModeCard(

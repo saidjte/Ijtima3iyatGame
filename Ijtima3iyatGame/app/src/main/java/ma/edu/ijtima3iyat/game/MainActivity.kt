@@ -94,7 +94,7 @@ fun Ijtima3iyatApp() {
                             xp = player.xp + xp,
                             coins = player.coins + coins,
                             adventureLevel = newLevel,
-                            adventureStage = maxOf(player.adventureStage, stageOfNewLevel.coerceIn(1, QuestionBank.lessons.size)),
+                            adventureStage = maxOf(player.adventureStage, stageOfNewLevel.coerceIn(1, ma.edu.ijtima3iyat.game.ui.screens.AdventureMap.size)),
                             streak = maxOf(player.streak, streak)
                         )
                         GameRepository.save(context, player)

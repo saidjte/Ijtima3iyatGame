@@ -299,9 +299,15 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
-                        .height(54.dp)
+                        .heightIn(min = 54.dp)
                         .shake(shakeFlag && selected == i && i != q.correctIndex)
-                ) { Text(choice, color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center) }
+                ) {
+                    // v1.8: النص الطويل يلتف على أسطر — لا اختفاء
+                    Text(
+                        choice, color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center,
+                        lineHeight = 20.sp, modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             if (selected != -1) {

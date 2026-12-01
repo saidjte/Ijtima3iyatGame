@@ -1198,6 +1198,11 @@ object QuestionBank {
         java.util.Collections.shuffle(this as MutableList<T>, java.util.Random(System.nanoTime()))
     }
 
+    /** v1.9: مزج حتمي ببذرة ثابتة — نفس البذرة = نفس الترتيب دائماً (مغامرة: أسئلة المستوى ثابتة) */
+    fun <T> List<T>.shuffled(rnd: java.util.Random): List<T> = toMutableList().apply {
+        java.util.Collections.shuffle(this as MutableList<T>, rnd)
+    }
+
     fun byComponent(comp: Component): List<Question> = allQuestions.filter { it.component == comp }
 
     // إجمالي بنك الأسئلة: المؤلَّفة + المولّدة آلياً من المصطلحات (اتجاهان + صح/خطأ)

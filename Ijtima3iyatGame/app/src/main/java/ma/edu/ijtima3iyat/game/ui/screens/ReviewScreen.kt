@@ -23,12 +23,15 @@ import ma.edu.ijtima3iyat.game.data.ReviewBank
 import ma.edu.ijtima3iyat.game.data.ReviewLesson
 import ma.edu.ijtima3iyat.game.ui.animatedGameBackground
 import ma.edu.ijtima3iyat.game.ui.pulse
+import ma.edu.ijtima3iyat.game.ui.HeadingStyles
+import androidx.compose.ui.graphics.Color
 
 /**
- * نمط المراجعة v1.7 — ملخصات الدروس من الملف المصدر (PDF) بتنسيق جذاب:
+ * نمط المراجعة v1.9 — نصوص الدروس كاملة من المصدر بلا اختصار:
  * 1) فهرس المكونات الثلاثة كتبوبات ملونة مع إحصاءات
  * 2) شبكة دروس المكون ببطاقات مميزة
- * 3) صفحة الدرس: تمهيد + محاور + ملخص مفصل + مصطلحات معرفة
+ * 3) صفحة الدرس: تمهيد + محاور + النص الكامل بفقرات + مصطلحات معرفة
+ * v1.9: خطوط متعددة — Tajawal ExtraBold للعناوين الكبرى و Amiri النسخي لنص الدرس
  */
 
 @Composable
@@ -68,8 +71,9 @@ private fun ReviewIndex(onPick: (Component) -> Unit, onExit: () -> Unit) {
         Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("📚 نمط المراجعة", color = androidx.compose.ui.graphics.Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("ملخصات دروس الملف المصدر — 35 درساً مع المصطلحات", color = androidx.compose.ui.graphics.Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center)
+        // v1.9: عنوان الشاشة بخط Tajawal ExtraBold
+        Text("📚 نمط المراجعة", color = Color.White, style = HeadingStyles.screenTitle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("نصوص الدروس كاملة من المصدر — 35 درساً مع المصطلحات", color = Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(20.dp))
 
         val groups = listOf(
@@ -79,41 +83,38 @@ private fun ReviewIndex(onPick: (Component) -> Unit, onExit: () -> Unit) {
         )
         groups.forEach { (title, desc, component) ->
             val color = compColorLong(component)
-            val count = ReviewBank.lessons.count { it.component == component }
             Card(
                 onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(component) },
                 shape = RoundedCornerShape(16.dp),
                 elevation = CardDefaults.cardElevation(6.dp),
-                colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(color)),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFFFD54F).copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(52.dp)
-                            .background(androidx.compose.ui.graphics.Color(color), RoundedCornerShape(12.dp))
-                    ) {
-                        Text(when (component) { Component.HISTORY -> "🏛"; Component.GEOGRAPHY -> "🌍"; else -> "🤝" }, fontSize = 24.sp)
-                    }
+                    Text(title, fontSize = 30.sp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(title, color = androidx.compose.ui.graphics.Color(0xFF0D1117), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(desc, color = androidx.compose.ui.graphics.Color(0xFF37474F), fontSize = 11.5.sp)
+                        // v1.9: عنوان المكون بخط Tajawal Bold
+                        Text(
+                            when (component) { Component.HISTORY -> "التاريخ"; Component.GEOGRAPHY -> "الجغرافيا"; else -> "التربية على المواطنة" },
+                            color = Color.White, style = HeadingStyles.sectionTitle
+                        )
+                        Text(desc, color = Color(0xFFE8EAF6), fontSize = 11.5.sp, lineHeight = 16.sp)
                     }
-                    Text("$count", color = androidx.compose.ui.graphics.Color(color), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("›", color = Color(0xFFFFD54F), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onExit() },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("⬅ رجوع", color = androidx.compose.ui.graphics.Color(0xFFFFD54F)) }
+        ) { Text("⬅ رجوع", color = Color(0xFFFFD54F)) }
     }
 }
 
@@ -129,11 +130,13 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
     Column(
         Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
+        // v1.9: عنوان قائمة الدروس بخط Tajawal ExtraBold
         Text(
             when (comp) { Component.HISTORY -> "🏛 دروس التاريخ"; Component.GEOGRAPHY -> "🌍 دروس الجغرافيا"; else -> "🤝 دروس المواطنة" },
-            color = androidx.compose.ui.graphics.Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold
+            color = Color.White, style = HeadingStyles.screenTitle,
+            textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth()
         )
-        Text("اضغط أي درس لقراءة ملخصه ومصطلحاته", color = androidx.compose.ui.graphics.Color(0xFFD7DEE8), fontSize = 12.sp)
+        Text("اضغط أي درس لقراءته كاملاً مع مصطلحاته", color = Color(0xFFD7DEE8), fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
 
         lessons.forEach { ls ->
@@ -141,8 +144,8 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
                 onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(ls) },
                 shape = RoundedCornerShape(14.dp),
                 elevation = CardDefaults.cardElevation(4.dp),
-                colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFFF8E1)),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, androidx.compose.ui.graphics.Color(compColor).copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(compColor).copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
             ) {
                 Row(
@@ -152,14 +155,16 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.size(38.dp)
-                            .background(androidx.compose.ui.graphics.Color(compColor), RoundedCornerShape(9.dp))
+                            .background(Color(compColor), RoundedCornerShape(9.dp))
                     ) {
-                        Text("${ls.id}", color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("${ls.id}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(ls.title, color = androidx.compose.ui.graphics.Color(0xFF0D1117), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
-                        Text("📖 ملخص • ${ls.terms.size} مصطلحاً", color = androidx.compose.ui.graphics.Color(0xFF37474F), fontSize = 10.5.sp)
+                        // v1.9: عنوان الدرس في القائمة بخط Amiri Bold (طابع كتاب)
+                        Text(ls.title, color = Color(0xFF0D1117), style = HeadingStyles.lessonTitle.copy(fontSize = 15.sp, lineHeight = 20.sp))
+                        // v1.9: عبارة «النص الكامل» بدل «ملخص» — النص أصبح كاملاً
+                        Text("📖 النص الكامل • ${ls.terms.size} مصطلحاً", color = Color(0xFF37474F), fontSize = 10.5.sp)
                     }
                 }
             }
@@ -170,7 +175,7 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
             onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onBack() },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("⬅ رجوع للمكونات", color = androidx.compose.ui.graphics.Color(0xFFFFD54F)) }
+        ) { Text("⬅ رجوع للمكونات", color = Color(0xFFFFD54F)) }
     }
 }
 
@@ -188,16 +193,20 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
         // رأس الدرس
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(compColor)),
+            colors = CardDefaults.cardColors(containerColor = Color(compColor)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(
                     when (lesson.component) { Component.HISTORY -> "🏛 التاريخ"; Component.GEOGRAPHY -> "🌍 الجغرافيا"; else -> "🤝 المواطنة" },
-                    color = androidx.compose.ui.graphics.Color(0xFFE8EAF6), fontSize = 12.sp, fontWeight = FontWeight.Bold
+                    color = Color(0xFFE8EAF6), fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("الدرس ${lesson.id}: ${lesson.title}", color = androidx.compose.ui.graphics.Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 24.sp)
+                // v1.9: عنوان الدرس بخط Amiri Bold — طابع مدرسي كلاسيكي بارز
+                Text(
+                    "الدرس ${lesson.id}: ${lesson.title}",
+                    color = Color.White, style = HeadingStyles.lessonTitle.copy(color = Color.White)
+                )
             }
         }
 
@@ -205,14 +214,16 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
         // التمهيد/الإشكالية
         Card(
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFFF8E1)),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, androidx.compose.ui.graphics.Color(0xFFFFB300)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB300)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("❓ التمهيد", color = androidx.compose.ui.graphics.Color(0xFFB8860B), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                // v1.9: ترويسة القسم بخط Tajawal Bold
+                Text("❓ التمهيد", color = Color(0xFFB8860B), style = HeadingStyles.sectionTitle.copy(fontSize = 14.sp))
                 Spacer(Modifier.height(4.dp))
-                Text(lesson.intro, color = androidx.compose.ui.graphics.Color(0xFF0D1117), fontSize = 13.sp, lineHeight = 21.sp)
+                // v1.9: نص التمهيد بخط Amiri
+                Text(lesson.intro, color = Color(0xFF0D1117), style = HeadingStyles.lessonBody)
             }
         }
 
@@ -220,39 +231,54 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
         // المحاور الكبرى
         Card(
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)),
+            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.96f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("🧭 محاور الدرس", color = androidx.compose.ui.graphics.Color(compColor), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text("🧭 محاور الدرس", color = Color(compColor), style = HeadingStyles.sectionTitle.copy(fontSize = 14.sp))
                 Spacer(Modifier.height(6.dp))
                 lesson.axes.forEachIndexed { i, axe ->
                     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.size(24.dp)
-                                .background(androidx.compose.ui.graphics.Color(compColor).copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                                .background(Color(compColor).copy(alpha = 0.15f), RoundedCornerShape(6.dp))
                         ) {
-                            Text("${i + 1}", color = androidx.compose.ui.graphics.Color(compColor), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("${i + 1}", color = Color(compColor), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text(axe, color = androidx.compose.ui.graphics.Color(0xFF0D1117), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                        Text(axe, color = Color(0xFF0D1117), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
         }
 
         Spacer(Modifier.height(10.dp))
-        // الملخص المفصل
+        // v1.9: النص الكامل للدرس (من المصدر بلا اختصار) — فقرة فقرة بخط Amiri النسخي
         Card(
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.96f)),
+            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.98f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(compColor).copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(12.dp)) {
-                Text("📘 الملخص المفصل", color = androidx.compose.ui.graphics.Color(compColor), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(6.dp))
-                Text(lesson.detailed, color = androidx.compose.ui.graphics.Color(0xFF0D1117), fontSize = 12.5.sp, lineHeight = 21.sp)
+            Column(Modifier.padding(14.dp)) {
+                Text("📘 نص الدرس كاملاً", color = Color(compColor), style = HeadingStyles.sectionTitle.copy(fontSize = 14.sp))
+                Spacer(Modifier.height(8.dp))
+                // فصل الفقرات: نص الدرس يحمل فقرات مفصولة
+                val paragraphs = lesson.detailed.split("\n\n").filter { it.isNotBlank() }
+                paragraphs.forEachIndexed { pi, para ->
+                    Text(
+                        para.trim(),
+                        color = Color(0xFF1A1A2E),
+                        style = HeadingStyles.lessonBody.copy(color = Color(0xFF1A1A2E)),
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    if (pi < paragraphs.size - 1) {
+                        HorizontalDivider(color = Color(compColor).copy(alpha = 0.2f), thickness = 0.6.dp)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
             }
         }
 
@@ -260,22 +286,23 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
         // المصطلحات
         Card(
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFFE8F5E9)),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, androidx.compose.ui.graphics.Color(0xFF2E7D32).copy(alpha = 0.4f)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF2E7D32).copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("🔑 مصطلحات الدرس (${lesson.terms.size})", color = androidx.compose.ui.graphics.Color(0xFF1B5E20), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                Text("🔑 مصطلحات الدرس (${lesson.terms.size})", color = Color(0xFF1B5E20), style = HeadingStyles.sectionTitle.copy(fontSize = 14.sp))
                 Spacer(Modifier.height(6.dp))
                 lesson.terms.forEach { term ->
                     Column(Modifier.padding(vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("• ", color = androidx.compose.ui.graphics.Color(0xFF1B5E20), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(term.name, color = androidx.compose.ui.graphics.Color(0xFF1B5E20), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("• ", color = Color(0xFF1B5E20), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            // v1.9: المصطلح بخط Amiri Bold بارز
+                            Text(term.name, color = Color(0xFF1B5E20), style = HeadingStyles.lessonTerm.copy(color = Color(0xFF1B5E20)))
                         }
-                        Text(term.definition, color = androidx.compose.ui.graphics.Color(0xFF37474F), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 12.dp))
+                        Text(term.definition, color = Color(0xFF37474F), fontSize = 12.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 12.dp))
                         Spacer(Modifier.height(2.dp))
-                        HorizontalDivider(color = androidx.compose.ui.graphics.Color(0xFFA5D6A7).copy(alpha = 0.4f), thickness = 0.7.dp)
+                        HorizontalDivider(color = Color(0xFFA5D6A7).copy(alpha = 0.4f), thickness = 0.7.dp)
                     }
                 }
             }
@@ -286,7 +313,7 @@ private fun ReviewLessonView(lesson: ReviewLesson, onBack: () -> Unit) {
             onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onBack() },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("⬅ رجوع لقائمة الدروس", color = androidx.compose.ui.graphics.Color(0xFFFFD54F)) }
+        ) { Text("⬅ رجوع لقائمة الدروس", color = Color(0xFFFFD54F)) }
         Spacer(Modifier.height(16.dp))
     }
 }

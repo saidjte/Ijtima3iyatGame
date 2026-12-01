@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- تدرج عمودي كحلي-بنفسجي -->
-    <path android:fillColor="#0F1424" android:pathData="M0,0h108v54h-108z"/>
-    <path android:fillColor="#1A237E" android:pathData="M0,54h108v27h-108z"/>
-    <path android:fillColor="#311B92" android:pathData="M0,81h108v27h-108z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- تدرج كحلي→بنفسجي داكن -->
+    <path android:fillColor="#0D1B3E" android:pathData="M0,0h108v36h-108z"/>
+    <path android:fillColor="#172A60" android:pathData="M0,36h108v36h-108z"/>
+    <path android:fillColor="#2E2278" android:pathData="M0,72h108v36h-108z"/>
 </vector>
