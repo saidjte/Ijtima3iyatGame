@@ -65,7 +65,13 @@ fun GameCard(
             disabledContainerColor = Color.Transparent
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+        // v2.6: تباعد خارجي افتراضي بين البطاقات — كان مفقوداً فتلتصق البطاقات في
+        // القوائم المتتالية (الرئيسية والمراجعة)؛ 12dp للكبيرة و8dp للcompact
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                bottom = if (compact) 8.dp else 12.dp
+            )
     ) {
         Column(
             Modifier

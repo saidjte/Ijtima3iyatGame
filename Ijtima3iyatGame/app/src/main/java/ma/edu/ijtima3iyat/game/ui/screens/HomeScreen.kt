@@ -143,8 +143,7 @@ fun HomeScreen(
             ),
             gradient = listOf(Color(0xFF00897B), Color(0xFF00695C)), onClick = onOpenReview
         )
-
-        Spacer(Modifier.height(24.dp))
+        // v2.6: لا حاجة لـ Spacer ختامية — التباعد داخل GameCard نفسها (padding bottom)
     }
 }
 

@@ -145,7 +145,6 @@ fun AdventureScreen(
                         }
                     } else null
                 )
-                Spacer(Modifier.height(12.dp))
             }
 
             Spacer(Modifier.height(4.dp))
@@ -188,7 +187,6 @@ fun AdventureScreen(
                         }
                     } else null
                 )
-                Spacer(Modifier.height(9.dp))
             }
 
             Spacer(Modifier.height(6.dp))
@@ -230,7 +228,6 @@ fun AdventureScreen(
                     cleared = unlocked(abs + 1),
                     onClick = if (unlocked(abs)) { { startLevel(st.id, i) } } else null
                 )
-                Spacer(Modifier.height(8.dp))
             }
 
             Spacer(Modifier.height(6.dp))

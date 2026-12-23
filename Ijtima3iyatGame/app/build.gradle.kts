@@ -14,8 +14,8 @@ android {
         applicationId = "ma.edu.ijtima3iyat.game"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = "2.5"
+        versionCode = 19
+        versionName = "2.6"
     }
 
     signingConfigs {

@@ -136,7 +136,6 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
                 compact = true,
                 onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(ls) }
             )
-            Spacer(Modifier.height(6.dp))
         }
 
         Spacer(Modifier.height(14.dp))

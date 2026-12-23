@@ -3,6 +3,7 @@ package ma.edu.ijtima3iyat.game.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -11,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,10 +32,13 @@ import ma.edu.ijtima3iyat.game.ui.*
  * 2) المراحل ديناميكية: خلط واحد ثم تقسيم لمراحل من 8 أزواج — يستمر النمط حتى تغطية
  *    كل مصطلحات المكون (أو كل المكونات معاً بخيار «الكل»)
  * 3) بطاقة «تعلمتُ» بعد كل تطابق صحيح (تعلم نشط) + مؤشر تقدم التغطية
+ * v2.6: بطاقات المصطلحات معاد تصميمها (TermCard) بنفس هوية بطاقات اللعبة
  */
+/** بطاقة ذاكرة واحدة في الشبكة (مصطلح أو تعريف) — v2.6: خارج الدالة ليراها TermCard */
+private data class MemoryCard(val pairId: Int, val text: String, val isTerm: Boolean, val uid: Int)
+
 @Composable
 fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: Int, xp: Int, coins: Int) -> Unit) {
-    data class Card(val pairId: Int, val text: String, val isTerm: Boolean, val uid: Int)
 
     // ===== اختيار المكون =====
     var started by remember { mutableStateOf(false) }
@@ -71,7 +76,6 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                     },
                     onClick = { SoundManager.play(SoundManager.Sfx.CLICK); comp = c; started = true }
                 )
-                Spacer(Modifier.height(6.dp))
             }
             Spacer(Modifier.height(12.dp))
             TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }
@@ -105,8 +109,8 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
         mutableStateOf(
             pairs.flatMapIndexed { _, p ->
                 listOf(
-                    Card(p.id, p.term, isTerm = true, uid = p.id * 2),
-                    Card(p.id, p.definition, isTerm = false, uid = p.id * 2 + 1)
+                    MemoryCard(p.id, p.term, isTerm = true, uid = p.id * 2),
+                    MemoryCard(p.id, p.definition, isTerm = false, uid = p.id * 2 + 1)
                 )
             }.shuffled()
         )
@@ -121,7 +125,7 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
 
     val matched = matchedIds.size
 
-    fun tryPick(card: Card) {
+    fun tryPick(card: MemoryCard) {
         if (finished || stagePassed) return
         if (card.uid in revealed) return
         if (firstPick == null) {
@@ -257,7 +261,7 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
         Spacer(Modifier.height(8.dp))
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(minSize = 150.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.weight(1f)
@@ -266,27 +270,14 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
                 val isRevealed = card.uid in revealed
                 val isMatched = card.pairId in matchedIds
                 val isWrong = card.uid in wrongFlash
-                val bg = when {
-                    isMatched -> Color(0xFF2E7D32)
-                    isWrong -> Color(0xFFC62828)
-                    isRevealed -> if (card.isTerm) Color(0xFF7C4DFF) else Color(0xFF00897B)
-                    else -> Color(0xFF3949AB)
-                }
-                Button(
-                    onClick = { tryPick(card) },
-                    colors = ButtonDefaults.buttonColors(containerColor = bg),
-                    modifier = Modifier.height(110.dp).fillMaxWidth()
-                ) {
-                    Text(
-                        card.text,
-                        color = Color.White,
-                        fontSize = if (!card.isTerm) 11.sp else 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                // v2.6: بطاقة مصطلح معاد تصميمها — بطاقة حقيقية بدل زر محشور
+                TermCard(
+                    card = card,
+                    isRevealed = isRevealed,
+                    isMatched = isMatched,
+                    isWrong = isWrong,
+                    onPick = { tryPick(card) }
+                )
             }
         }
 
@@ -346,6 +337,96 @@ private fun compLabel(c: Component): String = when (c) {
     Component.HISTORY -> "التاريخ"
     Component.GEOGRAPHY -> "الجغرافيا"
     else -> "المواطنة"
+}
+
+// ============ v2.6: بطاقة المصطلح المعاد تصميمها ============
+/**
+ * بطاقة ذاكرة في نمط المطابقة — نفس هوية بطاقات اللعبة بدل زر محشور:
+ * - Card بزوايا 18dp وتدرّج حسب الحالة داخل البطاقة
+ * - الغطاء: خلفية داكنة موحّدة + 🔍 كبير مركزي + شريط «اضغط للكشف»
+ * - المكشوف: شارة نوع صغيرة (📐 مصطلح / 💡 تعريف) + النص واضح متوسّط المحاذاة
+ * - المطابَقة: أخضر هادئ + ✓؛ الخطأ: أحمر وميض + اهتزاز بصري خفيف
+ * - ارتفاع ديناميكي بحد أدنى 128dp فلا قصّ للتعريفات الطويلة (maxLines=5)
+ */
+@Composable
+private fun TermCard(
+    card: MemoryCard,          // صنف بطاقة الذاكرة المحلي داخل MatchTermsScreen
+    isRevealed: Boolean,
+    isMatched: Boolean,
+    isWrong: Boolean,
+    onPick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val (bg, borderColor) = when {
+        isMatched -> Color(0xFF2E7D32).copy(alpha = 0.35f) to Color(0xFF66BB6A)
+        isWrong -> Color(0xFFC62828).copy(alpha = 0.35f) to Color(0xFFEF5350)
+        isRevealed -> (if (card.isTerm) Color(0xFF3949AB).copy(alpha = 0.85f)
+                       else Color(0xFF00897B).copy(alpha = 0.85f)) to
+                      (if (card.isTerm) Color(0xFF9FA8DA) else Color(0xFF80CBC4))
+        else -> Color(0xFF1C2640) to Color(0xFF3A4A6B)     // الغطاء
+    }
+    Card(
+        onClick = { if (!isMatched) onPick() },
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 1.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            if (isMatched || isWrong) 2.5.dp else 1.5.dp, borderColor
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 128.dp)
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        if (isMatched || isWrong || isRevealed)
+                            listOf(bg, Color(0xFF0B0F1A))
+                        else listOf(Color(0xFF26304E), Color(0xFF161D33))   // الغطاء داكن
+                    )
+                )
+                .padding(12.dp)
+                .heightIn(min = 128.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (isMatched) {
+                // مطابَق: علامة إنجاز + النص خافتاً (البطاقة تبقى في مكانها)
+                Text("✓", color = Color(0xFF66BB6A), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    card.text, color = Color(0xFFB0BEC5), fontSize = 12.sp,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+            } else if (isRevealed) {
+                // مكشوف: شارة نوع + النص واضح
+                Text(
+                    if (card.isTerm) "📐 مصطلح" else "💡 تعريف",
+                    color = Color(0xFFFFD54F), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.30f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    card.text, color = Color.White, fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    lineHeight = 19.sp, maxLines = 5, overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                // الغطاء: رمز بحث كبير + تلميح
+                Text("🔍", fontSize = 30.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "اضغط للكشف",
+                    color = Color(0xFF9FA8DA), fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
 }
 
 /** تطبيع اسم المصطلح للمقارنة: إزالة الفراغات و«ال» التعريف كي لا يتكرر المصطلح بصيغتين */
