@@ -53,11 +53,11 @@ fun DuelScreen(onExit: () -> Unit, onFinished: (winner: Int) -> Unit) {
         ) {
             Text("⚔️ تحدي اللاعبين", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            Text(
-                "لاعبان على نفس الجهاز: يتناوبان على 10 أسئلة\nالأفضل إجابةً يفوز! اكتبا أسماءكما:",
-                color = Color(0xFFB0BEC5), textAlign = TextAlign.Center, fontSize = 14.sp
-            )
-            Spacer(Modifier.height(26.dp))
+            Text("تحدى زملاءك و الفائز.", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center, fontSize = 14.sp)
+            Spacer(Modifier.height(12.dp))
+            // v2.5: شرائط أرقام بنفس نمط بطاقات الأنماط
+            FactsRow(listOf("10 أسئلة", "لاعبان", "تبادل الأدوار"))
+            Spacer(Modifier.height(18.dp))
 
             // إدخال اسم اللاعب الأول
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2640)), modifier = Modifier.fillMaxWidth()) {

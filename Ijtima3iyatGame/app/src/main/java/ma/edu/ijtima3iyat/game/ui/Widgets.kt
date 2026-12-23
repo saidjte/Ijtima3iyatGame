@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ma.edu.ijtima3iyat.game.audio.SoundManager
@@ -24,6 +26,184 @@ import ma.edu.ijtima3iyat.game.audio.SoundManager
 /**
  * عناصر واجهة مشتركة بين الأنماط
  */
+
+// ============ v2.5: البطاقة الموحّدة GameCard ============
+/**
+ * البطاقة الموحّدة لكل بطاقات الاختيار في اللعبة — نفس نمط بطاقات أنماط اللعب:
+ * Card بزوايا 18dp والتدرّج داخلها (لا انزياح لوني) • دائرة رمز 52dp بخلفية بيضاء شفافة
+ * • عنوان Tajawal + وصف سطران ellipsis • شرائط chips كبسولات 50% • دائرة خاتمة ▶/🔒/✓
+ * • ارتفاع ديناميكي (Intrinsic) فلا قصّ للنص مهما طال.
+ *
+ * [badge] تُغني دائرة الرمز برقم/علامة (رقم المرحلة/الدرس) داخل نفس البنية.
+ * [locked] يستبدل السهم بقفل ويخفت التدرّج. [doneCount]/[totalCount] يضيفان شريط تقدم
+ * أسفل البطاقة، و[trailing] يعرض مكان شريط التقدم قيماً مخصصة (نص إنجاز مثلاً).
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun GameCard(
+    emoji: String = "",
+    title: String,
+    desc: String,
+    gradient: List<Color>,
+    facts: List<String> = emptyList(),
+    onClick: (() -> Unit)? = null,
+    locked: Boolean = false,
+    badge: String? = null,          // رقم/علامة داخل دائرة الرمز مكان الإيموجي
+    doneCount: Int = -1,            // مع totalCount: شريط تقدم أسفل البطاقة
+    totalCount: Int = -1,
+    trailing: String? = null,       // نص قصير مكان «منجز x/y» (مثل 🏆)
+    compact: Boolean = false        // true: بلا وصف وشرائط — للقوائم الكثيفة (قائمة الدروس)
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Card(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp, pressedElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    if (locked) Brush.horizontalGradient(gradient.map { it.copy(alpha = 0.35f) })
+                    else Brush.horizontalGradient(gradient)
+                )
+                .padding(horizontal = 14.dp, vertical = if (compact) 10.dp else 14.dp)
+                .height(IntrinsicSize.Min)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // دائرة الرمز — عنصر موحّد متكرر في كل البطاقات (إيموجي أو شارة رقمية)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .background(Color.White.copy(alpha = if (locked) 0.10f else 0.18f), CircleShape)
+                ) {
+                    if (badge != null) {
+                        Text(
+                            badge, color = Color.White, fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    } else {
+                        Text(emoji, fontSize = 26.sp)
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title, color = Color.White,
+                        style = if (compact) HeadingStyles.sectionTitle.copy(fontSize = 15.sp, lineHeight = 20.sp)
+                        else HeadingStyles.sectionTitle
+                    )
+                    if (!compact) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            desc, color = Color(0xFFE8EAF6).copy(alpha = 0.9f), fontSize = 12.sp,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                        if (facts.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                facts.forEach { fact ->
+                                    Text(
+                                        fact,
+                                        color = Color.White,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.W600,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(50))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else if (desc.isNotEmpty()) {
+                        // compact: وصف سطر واحد رمادي بديل
+                        Text(
+                            desc, color = Color(0xFFE8EAF6).copy(alpha = 0.85f), fontSize = 10.5.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                // دائرة الخاتمة: سهم للمتاح، قفل للمقفل، ✓ للمنجز
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .fillMaxHeight()
+                        .background(Color.Black.copy(alpha = 0.22f), CircleShape)
+                ) {
+                    Text(
+                        when {
+                            locked -> "🔒"
+                            trailing == "✓" -> "✓"
+                            else -> "▶"
+                        },
+                        color = Color.White, fontSize = if (locked) 15.sp else 14.sp
+                    )
+                }
+            }
+            // شريط التقدم + عدّاد الإنجاز (إن طُلب)
+            if (!compact && totalCount > 0) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LinearProgressIndicator(
+                        progress = { doneCount.coerceIn(0, totalCount) / totalCount.toFloat() },
+                        color = Color.White.copy(alpha = 0.9f),
+                        trackColor = Color.Black.copy(alpha = 0.25f),
+                        modifier = Modifier.weight(1f).height(8.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        trailing ?: (if (doneCount >= totalCount) "منجزة بالكامل 🏆" else "منجز $doneCount/$totalCount"),
+                        color = if (doneCount >= totalCount) Color(0xFFB9F6CA) else Color.White,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** v2.5: شرائط الأرقام المستقلة — نفس كبسولات بطاقات الأنماط للشاشات غير البطاقية */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun FactsRow(facts: List<String>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        facts.forEach { fact ->
+            Text(
+                fact,
+                color = Color.White,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.W600,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            )
+        }
+    }
+}
 
 // بطاقة سؤال بتدرج لوني
 @Composable

@@ -27,6 +27,7 @@ import ma.edu.ijtima3iyat.game.data.ReviewBank
 import ma.edu.ijtima3iyat.game.data.ReviewBlock
 import ma.edu.ijtima3iyat.game.data.ReviewLesson
 import ma.edu.ijtima3iyat.game.ui.animatedGameBackground
+import ma.edu.ijtima3iyat.game.ui.GameCard
 import ma.edu.ijtima3iyat.game.ui.HeadingStyles
 import ma.edu.ijtima3iyat.game.ui.rtlSafe
 import ma.edu.ijtima3iyat.game.ui.tableCellLines
@@ -89,30 +90,15 @@ private fun ReviewIndex(onPick: (Component) -> Unit, onExit: () -> Unit) {
         )
         groups.forEach { (title, desc, component) ->
             val color = compColor(component)
-            Card(
-                onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(component) },
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(6.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(color)),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFFFD54F).copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(title, fontSize = 30.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            when (component) { Component.HISTORY -> "التاريخ"; Component.GEOGRAPHY -> "الجغرافيا"; else -> "التربية على المواطنة" },
-                            color = Color.White, style = HeadingStyles.sectionTitle
-                        )
-                        Text(desc, color = Color(0xFFE8EAF6), fontSize = 11.5.sp, lineHeight = 16.sp)
-                    }
-                    Text("›", color = Color(0xFFFFD54F), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            // v2.5: بطاقة المكون = GameCard الموحّدة (نفس نمط بطاقات أنماط اللعب)
+            GameCard(
+                emoji = title.substringBefore(" ").ifEmpty { "📚" },   // الإيموجي أول الكلمة
+                title = when (component) { Component.HISTORY -> "التاريخ"; Component.GEOGRAPHY -> "الجغرافيا"; else -> "التربية على المواطنة" },
+                desc = desc,
+                facts = listOf("${ReviewBank.lessons.count { it.component == component }} درساً"),
+                gradient = listOf(Color(color), Color(color).copy(alpha = 0.55f)),
+                onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(component) }
+            )
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
@@ -139,37 +125,18 @@ private fun ReviewLessonsList(comp: Component, onPick: (ReviewLesson) -> Unit, o
         Text("اضغط أي درس لقراءته ببنية واضحة مع مصطلحاته", color = Color(0xFFD7DEE8), fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
 
-        lessons.forEach { ls ->
-            Card(
-                onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(ls) },
-                shape = RoundedCornerShape(14.dp),
-                elevation = CardDefaults.cardElevation(4.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(compColor).copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(38.dp)
-                            .background(Color(compColor), RoundedCornerShape(9.dp))
-                    ) {
-                        Text("${ls.id}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(ls.title.rtlSafe(), color = Color(0xFF0D1117), style = HeadingStyles.lessonTitle.copy(fontSize = 15.sp, lineHeight = 20.sp))
-                        val hasTable = ls.blocks.any { it is ReviewBlock.Table }
-                        Text(
-                            (if (hasTable) "📖 بنية كاملة + جدول • " else "📖 بنية كاملة • ") + "${ls.terms.size} مصطلحاً",
-                            color = Color(0xFF37474F), fontSize = 10.5.sp
-                        )
-                    }
-                }
-            }
+        lessons.forEachIndexed { idx, ls ->
+            val color = compColor(comp)
+            // v2.5: بطاقة الدرس = GameCard الموحّدة compact بشارة رقم الدرس
+            GameCard(
+                badge = "${idx + 1}",
+                title = ls.title.rtlSafe(),
+                desc = (if (ls.blocks.any { it is ReviewBlock.Table }) "📖 بنية كاملة + جدول" else "📖 بنية كاملة") + " • ${ls.terms.size} مصطلحاً",
+                gradient = listOf(Color(color).copy(alpha = 0.85f), Color(color).copy(alpha = 0.45f)),
+                compact = true,
+                onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onPick(ls) }
+            )
+            Spacer(Modifier.height(6.dp))
         }
 
         Spacer(Modifier.height(14.dp))

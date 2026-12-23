@@ -46,8 +46,11 @@ fun TrueFalseBlitzScreen(
         ) {
             Text("🚀 وضع البرق", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("صح أو خطأ؟ 12 عبارة فقط\n7 ثوانٍ لكل عبارة — كن سريعاً ودقيقاً!", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(32.dp))
+            Text("كن أسرع من البرق.", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            // v2.5: شرائط أرقام بنفس نمط بطاقات الأنماط
+            FactsRow(listOf("12 عبارة", "7 ثوانٍ للعبارة", "${QuestionBank.trueFalse.size} عبارة بالبنك"))
+            Spacer(Modifier.height(28.dp))
             Button(
                 onClick = { SoundManager.play(SoundManager.Sfx.START); phase = "play" },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF7043)),

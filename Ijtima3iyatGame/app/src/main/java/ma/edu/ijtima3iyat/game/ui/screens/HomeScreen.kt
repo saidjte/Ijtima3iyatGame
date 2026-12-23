@@ -90,10 +90,10 @@ fun HomeScreen(
         Text("🎮 اختر نمط اللعب", color = Color.White, style = HeadingStyles.sectionTitle)
         Spacer(Modifier.height(14.dp))
 
-        // بطاقات الأنماط — الأعداد حية من البنوك (لا أرقام مكتوبة يدوياً)
-        ModeCard(
+        // بطاقات الأنماط — v2.5: الأوصاف المطلوبة بصياغة المستخدم + GameCard الموحّدة
+        GameCard(
             emoji = "🏝", title = "المغامرة",
-            desc = "رحلة عبر جزر المقرر الأربعة، كل مرحلة درس ومستوياتها محاوره",
+            desc = "رحلة عبر جزر الاجتماعيات.",
             facts = listOf(
                 "${AdventureIslands.islands.size} جزر",
                 "${AdventureIslands.stageCount} مرحلة",
@@ -101,15 +101,15 @@ fun HomeScreen(
             ),
             gradient = listOf(Color(0xFF7C4DFF), Color(0xFF3949AB)), onClick = onPlayAdventure
         )
-        ModeCard(
-            emoji = "⚡", title = "التحدي السريع",
-            desc = "أسئلة اختيار من متعدد بوقت محدود لكل سؤال ومضاعف متتالية",
+        GameCard(
+            emoji = "⚡", title = "تحدي السرعة",
+            desc = "تحدي صحيح أم خطأ.",
             facts = listOf("15 سؤالاً", "20 ثانية للسؤال", "مضاعف حتى ×5"),
             gradient = listOf(Color(0xFF00BFA5), Color(0xFF00695C)), onClick = onPlayQuick
         )
-        ModeCard(
+        GameCard(
             emoji = "🚀", title = "وضع البرق",
-            desc = "أحكِم على العبارات صحيحة أو خاطئة بأقصى سرعة ممكنة",
+            desc = "كن أسرع من البرق.",
             facts = listOf(
                 "12 عبارة",
                 "7 ثوانٍ للعبارة",
@@ -117,15 +117,15 @@ fun HomeScreen(
             ),
             gradient = listOf(Color(0xFFFF7043), Color(0xFFBF360C)), onClick = onPlayBlitz
         )
-        ModeCard(
+        GameCard(
             emoji = "⚔️", title = "تحدي اللاعبين",
-            desc = "مبارزة مباشرة بين لاعبين على نفس الجهاز بالتناوب",
+            desc = "تحدى زملاءك و الفائز.",
             facts = listOf("10 أسئلة", "لاعبان", "تبادل الأدوار"),
             gradient = listOf(Color(0xFFEF5350), Color(0xFFC62828)), onClick = onPlayDuel
         )
-        ModeCard(
+        GameCard(
             emoji = "🧠", title = "مطابقة المصطلحات",
-            desc = "بطاقات ذاكرة: صل كل مصطلح بتعريفه عبر مراحل متزايدة",
+            desc = "طابق و اختبر معلوماتك.",
             facts = listOf(
                 "${curriculumTerms.size} مصطلحاً",
                 "كل المقرر",
@@ -133,9 +133,9 @@ fun HomeScreen(
             ),
             gradient = listOf(Color(0xFFFFD54F), Color(0xFFB388FF)), onClick = onPlayMatch
         )
-        ModeCard(
+        GameCard(
             emoji = "📚", title = "نمط المراجعة",
-            desc = "ملخصات الدروس كاملة من المصدر الموحّد مع محاورها ومصطلحاتها",
+            desc = "ملخصات مركزة لدروس الاجتماعيات.",
             facts = listOf(
                 "${ReviewBank.lessons.size} درساً",
                 "تمهيد + خاتمة",
@@ -179,87 +179,5 @@ private fun StatGrid(stats: List<Pair<String, String>>) {
 }
 
 /**
- * بطاقة نمط — v2.4 معاد تصميمها بالكامل:
- * - Card قابل للنقر بزوايا مستديرة (18dp) والتدرّج داخل خلفية القطب: لا انزياح لوني خارج الحواف
- * - دائرة إيموجي (52dp) بخلفية بيضاء شفافة — عنصر ثابت متكرر بكل البطاقات
- * - العنوان بخط Tajawal (HeadingStyles.sectionTitle) والوصف سطران ellipsis
- * - شرائط الأرقام (chips) كبسولات 50% داكنة شفافة في FlowRow
- * - سهم «▶» داخل دائرة خاتمة — محاذاة رأسية مركزية دائماً
- * - الارتفاع ديناميكي (IntrinsicSize.Min) فلا قصّ للنص مهما طال
+ * بطاقة النمط = GameCard الموحّدة نفسها في Widgets.kt (v2.5) — انظر الوثائق هناك.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun ModeCard(
-    emoji: String,
-    title: String,
-    desc: String,
-    facts: List<String>,
-    gradient: List<Color>,
-    onClick: () -> Unit
-) {
-    Card(
-        onClick = { SoundManager.play(SoundManager.Sfx.CLICK); onClick() },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.horizontalGradient(gradient))
-                .padding(horizontal = 14.dp, vertical = 14.dp)
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // دائرة الإيموجي — عنصر موحّد متكرر في كل البطاقات
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(52.dp)
-                    .background(Color.White.copy(alpha = 0.18f), CircleShape)
-            ) {
-                Text(emoji, fontSize = 26.sp)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, style = HeadingStyles.sectionTitle)
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    desc, color = Color(0xFFE8EAF6).copy(alpha = 0.9f), fontSize = 12.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(8.dp))
-                // شرائط الأرقام — كبسولات داكنة شفافة متدفقة
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    facts.forEach { fact ->
-                        Text(
-                            fact,
-                            color = Color.White,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.W600,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(50))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(10.dp))
-            // سهم الإقلاع داخل دائرة خاتمة — محاذاة مركزية ثابتة
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(34.dp)
-                    .fillMaxHeight()
-                    .background(Color.Black.copy(alpha = 0.22f), CircleShape)
-            ) {
-                Text("▶", color = Color.White, fontSize = 14.sp)
-            }
-        }
-    }
-}

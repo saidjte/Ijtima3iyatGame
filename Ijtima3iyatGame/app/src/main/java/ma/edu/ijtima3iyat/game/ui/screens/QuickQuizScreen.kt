@@ -49,31 +49,44 @@ fun QuickQuizScreen(
 
     if (phase == "setup") {
         Column(
-            Modifier.fillMaxSize().animatedGameBackground().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            Modifier.fillMaxSize().animatedGameBackground().verticalScroll(rememberScrollState()).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("⚡ التحدي السريع", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text("15 سؤالاً • 20 ثانية للسؤال\nاختر المكون الذي تريد التدرّب عليه:", color = Color(0xFFB0BEC5), textAlign = TextAlign.Center)
             Spacer(Modifier.height(28.dp))
             listOf(
-                "📜 التاريخ" to Component.HISTORY,
-                "🌍 الجغرافيا" to Component.GEOGRAPHY,
-                "🤝 التربية على المواطنة" to Component.CITIZENSHIP,
-                "🎲 الكل (عشوائي)" to null
-            ).forEach { (label, comp) ->
-                Button(
+                Triple("📜", "التاريخ", Component.HISTORY),
+                Triple("🌍", "الجغرافيا", Component.GEOGRAPHY),
+                Triple("🤝", "التربية على المواطنة", Component.CITIZENSHIP),
+                Triple("🎲", "الكل (عشوائي)", null as Component?)
+            ).forEach { (emoji, name, comp) ->
+                // v2.5: بطاقة اختيار المكون = GameCard الموحّدة (نفس نمط بطاقات الأنماط)
+                GameCard(
+                    emoji = emoji,
+                    title = name,
+                    desc = if (comp != null) "أسئلة ${name} — تدرّب على مكونك"
+                    else "أسئلة من كل المكونات مخلوطة عشوائياً",
+                    facts = listOf(
+                        if (comp != null) "${QuestionBank.byComponent(comp).size} سؤالاً"
+                        else "${QuestionBank.allQuestions.size} سؤالاً"
+                    ),
+                    gradient = when (comp) {
+                        Component.HISTORY -> listOf(Color(0xFF7C4DFF), Color(0xFF3949AB))
+                        Component.GEOGRAPHY -> listOf(Color(0xFF00BFA5), Color(0xFF00695C))
+                        Component.CITIZENSHIP -> listOf(Color(0xFFAB47BC), Color(0xFF6A1B9A))
+                        else -> listOf(Color(0xFFFFD54F), Color(0xFFB388FF))
+                    },
                     onClick = {
                         SoundManager.play(SoundManager.Sfx.START)
                         componentSel = comp
                         quiz = QuestionBank.randomQuiz(15, comp).withShuffledChoices()
                         qIndex = 0; score = 0; correctCount = 0; streak = 0
                         phase = "play"
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3949AB)),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(58.dp)
-                ) { Text(label, fontSize = 17.sp) }
+                    }
+                )
+                Spacer(Modifier.height(6.dp))
             }
             Spacer(Modifier.height(20.dp))
             TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }

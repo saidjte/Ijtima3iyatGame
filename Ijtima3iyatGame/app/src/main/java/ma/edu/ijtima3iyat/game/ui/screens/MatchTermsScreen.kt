@@ -49,25 +49,29 @@ fun MatchTermsScreen(onExit: () -> Unit, onFinished: (matched: Int, attempts: In
             Text("تغطية كل مصطلحات المقرر (${curriculumTerms.size} مصطلحاً) دون استثناء", color = Color(0xFFD7DEE8), fontSize = 13.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
             val comps = listOf(
-                Triple("🏛 التاريخ", "${curriculumTerms.count { it.component == Component.HISTORY }} مصطلحاً — كل دروس التاريخ", Component.HISTORY),
-                Triple("🌍 الجغرافيا", "${curriculumTerms.count { it.component == Component.GEOGRAPHY }} مصطلحاً — كل دروس الجغرافيا", Component.GEOGRAPHY),
-                Triple("🤝 المواطنة", "${curriculumTerms.count { it.component == Component.CITIZENSHIP }} مصطلحاً — كل دروس المواطنة", Component.CITIZENSHIP),
-                Triple("🎲 الكل (عشوائي)", "${curriculumTerms.size} مصطلحاً — المكونات الثلاثة معاً", null)
+                Triple("🏛", "التاريخ", Component.HISTORY),
+                Triple("🌍", "الجغرافيا", Component.GEOGRAPHY),
+                Triple("🤝", "المواطنة", Component.CITIZENSHIP),
+                Triple("🎲", "الكل (عشوائي)", null as Component?)
             )
-            comps.forEach { (title, desc, c) ->
-                Button(
-                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); comp = c; started = true },
-                    colors = ButtonDefaults.buttonColors(
-                        if (c != null) Color(0xFF26304E) else Color(0xFF3E2C50)
-                    ),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).height(64.dp)
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, color = Color(0xFFFFD54F), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(desc, color = Color(0xFFD7DEE8), fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            comps.forEach { (emoji, name, c) ->
+                // v2.5: بطاقة اختيار المكون = GameCard الموحّدة (نفس نمط بطاقات الأنماط)
+                GameCard(
+                    emoji = emoji,
+                    title = name,
+                    desc = "${
+                        if (c != null) curriculumTerms.count { it.component == c }
+                        else curriculumTerms.size
+                    } مصطلحاً — ${if (c != null) "كل دروس $name" else "المكونات الثلاثة معاً"}",
+                    gradient = when (c) {
+                        Component.HISTORY -> listOf(Color(0xFF7C4DFF), Color(0xFF3949AB))
+                        Component.GEOGRAPHY -> listOf(Color(0xFF00BFA5), Color(0xFF00695C))
+                        Component.CITIZENSHIP -> listOf(Color(0xFFAB47BC), Color(0xFF6A1B9A))
+                        else -> listOf(Color(0xFFFFD54F), Color(0xFFB388FF))
+                    },
+                    onClick = { SoundManager.play(SoundManager.Sfx.CLICK); comp = c; started = true }
+                )
+                Spacer(Modifier.height(6.dp))
             }
             Spacer(Modifier.height(12.dp))
             TextButton(onClick = onExit) { Text("⬅ رجوع", color = Color(0xFF9FA8DA)) }

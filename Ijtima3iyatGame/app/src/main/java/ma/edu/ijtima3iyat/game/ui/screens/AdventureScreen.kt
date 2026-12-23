@@ -502,9 +502,10 @@ fun AdventureScreen(
     }
 }
 
-// ============ بطاقات المشاهد ============
+// ============ بطاقات المشاهد = ============
+// v2.5: كل البطاقات = GameCard الموحّدة من Widgets.kt (نفس نمط بطاقات أنماط اللعب)
 
-/** بطاقة جزيرة في الأرخبيل — كبيرة واضحة مع تقدمها وقفلها */
+/** بطاقة جزيرة في الأرخبيل — GameCard الموحّدة بتدرّج هوية الجزيرة + شريط التقدم */
 @Composable
 private fun IslandCard(
     emoji: String,
@@ -517,85 +518,22 @@ private fun IslandCard(
     unlocked: Boolean,
     onClick: (() -> Unit)?
 ) {
-    val pct = if (levelCount > 0) doneLevels.toFloat() / levelCount else 0f
     val tint = Color(color)
-    Card(
-        onClick = { onClick?.invoke() },
-        enabled = onClick != null,
-        colors = CardDefaults.cardColors(
-            // v2.3: خلفية داكنة مسحوبة بلون هوية الجزيرة — تدرج عميق فاتح على داكن
-            containerColor = Color(0xFF0B0F1A),
-            disabledContainerColor = Color(0xFF090D16),
-            disabledContentColor = Color(0xFF8CA0B3)
-        ),
-        shape = RoundedCornerShape(18.dp),
-        elevation = CardDefaults.cardElevation(6.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            2.5.dp,
-            if (unlocked) tint else Color(0xFF3E4C63)
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            tint.copy(alpha = if (unlocked) 0.32f else 0.10f),
-                            Color(0xFF0B0F1A)
-                        )
-                    )
-                )
-                .padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(emoji, fontSize = 34.sp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        name, color = if (unlocked) Color.White else Color(0xFF8CA0B3),
-                        style = HeadingStyles.sectionTitle
-                    )
-                    Text(
-                        "$stageCount مراحل (دروس) • $levelCount مستويات (محاور)",
-                        color = Color(0xFFB0BEC5), fontSize = 11.5.sp
-                    )
-                }
-                Text(
-                    if (unlocked) "▶" else "🔒",
-                    color = if (unlocked) Color(0xFFFFD54F) else Color(0xFF546E7A),
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                tagline, color = Color(0xFFD7DEE8), fontSize = 11.sp, lineHeight = 15.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LinearProgressIndicator(
-                    progress = { pct },
-                    color = if (unlocked) Color(color) else Color(0xFF546E7A),
-                    trackColor = Color(0xFF1A2438),
-                    modifier = Modifier.weight(1f).height(8.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    if (!unlocked) "🔒 أكمِل الجزيرة السابقة"
-                    else if (doneLevels >= levelCount) "منجزة بالكامل 🏆"
-                    else "منجز $doneLevels/$levelCount",
-                    color = if (doneLevels >= levelCount && unlocked) Color(0xFF66BB6A)
-                    else if (unlocked) Color(0xFFFFD54F) else Color(0xFF8CA0B3),
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
+    GameCard(
+        emoji = emoji,
+        title = name,
+        desc = tagline,
+        gradient = listOf(tint, tint.copy(alpha = 0.55f)),
+        facts = listOf("$stageCount مراحل", "$levelCount مستويات"),
+        locked = !unlocked,
+        doneCount = doneLevels,
+        totalCount = levelCount,
+        onClick = if (unlocked) onClick else null
+    )
 }
 
-/** بطاقة مرحلة داخل الجزيرة — رقم + نوع + عنوان + تقدم محاورها
- *  v2.3: خلفية داكنة مسحوبة بلون الجزيرة وحد بهويتها للمتاح */
+/** بطاقة مرحلة داخل الجزيرة — GameCard الموحّدة بشارة رقم المرحلة وتدرّج هويتها
+ *  v2.5: نفس نمط بطاقات أنماط اللعب */
 @Composable
 private fun StageCard(
     number: Int,
@@ -609,93 +547,24 @@ private fun StageCard(
 ) {
     val complete = levelCount > 0 && doneLevels >= levelCount
     val tint = Color(color)
-    Card(
-        onClick = { onClick?.invoke() },
-        enabled = onClick != null,
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF0B0F1A),
-            disabledContainerColor = Color(0xFF090D16),
-            disabledContentColor = Color(0xFF8CA0B3)
-        ),
-        shape = RoundedCornerShape(14.dp),
-        elevation = CardDefaults.cardElevation(4.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            2.dp,
-            when {
-                complete -> Color(0xFF26A65B)      // أخضر إنجاز
-                unlocked -> tint                   // v2.3: لون هوية الجزيرة
-                else -> Color(0xFF3E4C63)          // رمادي فحمي للمقفل
-            }
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            when {
-                                complete -> Color(0xFF26A65B).copy(alpha = 0.22f)
-                                unlocked -> tint.copy(alpha = 0.30f)
-                                else -> tint.copy(alpha = 0.08f)
-                            },
-                            Color(0xFF0B0F1A)
-                        )
-                    )
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(Color(0xFF060A12), RoundedCornerShape(11.dp))
-                    .border(1.5.dp, Color(color), RoundedCornerShape(11.dp))
-            ) {
-                Text(
-                    if (complete) "✓" else if (unlocked) "$number" else "🔒",
-                    color = Color(color), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = Color(color).copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            kindLabel, color = Color.White, fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    if (unlocked) {
-                        Text(
-                            "المرحلة $number", color = Color(0xFFB0BEC5),
-                            fontSize = 10.sp, fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    title, color = Color(0xFFF4F6FB), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (levelCount > 0) "منجز $doneLevels/$levelCount محاور" else "",
-                    color = if (complete) Color(0xFF66BB6A) else Color(0xFFB0BEC5),
-                    fontSize = 10.sp
-                )
-            }
-        }
-    }
+    GameCard(
+        badge = if (complete) "✓" else if (unlocked) "$number" else "🔒",
+        title = title,
+        desc = "المرحلة $number • $kindLabel • منجز $doneLevels/$levelCount محاور",
+        gradient = listOf(tint.copy(alpha = 0.85f), tint.copy(alpha = 0.45f)),
+        facts = listOf(kindLabel, "$levelCount محاور"),
+        locked = !unlocked,
+        trailing = if (complete) "✓" else null,
+        doneCount = doneLevels,
+        totalCount = levelCount,
+        compact = true,
+        onClick = if (unlocked) onClick else null
+    )
 }
 
 /**
- * بطاقة مستوى داخل المرحلة (v2.3): المستوى = محور الدرس — الاسم يطابق محتواه
- * خلفية داكنة مسحوبة بلون جزيرته وحد بهويتها للمتاح والأخضر للمنجز.
+ * بطاقة مستوى داخل المرحلة — GameCard الموحّدة بشارة رقم المستوى
+ * v2.5: نفس نمط بطاقات أنماط اللعب؛ ✓ للمنجز و🔒 للمقفل.
  */
 @Composable
 private fun LevelTile(
@@ -707,65 +576,15 @@ private fun LevelTile(
     cleared: Boolean,
     onClick: (() -> Unit)?
 ) {
-    val accent = when {
-        cleared -> Color(0xFF26A65B)      // v2.3: أخضر إنجاز ساطع
-        unlocked -> Color(tint)           // v2.3: لون هوية الجزيرة
-        else -> Color(0xFF3E4C63)         // رمادي فحمي باهت
-    }
-    Card(
-        onClick = { onClick?.invoke() },
-        enabled = onClick != null,
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF0B0F1A),
-            disabledContainerColor = Color(0xFF090D16),
-            disabledContentColor = Color(0xFF8CA0B3)
-        ),
-        shape = RoundedCornerShape(14.dp),
-        elevation = CardDefaults.cardElevation(4.dp),
-        border = androidx.compose.foundation.BorderStroke(2.dp, accent),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            when {
-                                cleared -> Color(0xFF26A65B).copy(alpha = 0.22f)
-                                unlocked -> Color(tint).copy(alpha = 0.30f)
-                                else -> Color(tint).copy(alpha = 0.08f)
-                            },
-                            Color(0xFF0B0F1A)
-                        )
-                    )
-                )
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // شارة رقمية داكنة بحد ملوّن ورقم فاتح ساطع
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(Color(0xFF060A12), RoundedCornerShape(10.dp))
-                    .border(1.5.dp, accent, RoundedCornerShape(10.dp))
-            ) {
-                Text(
-                    if (cleared) "✓" else if (unlocked) "$level" else "🔒",
-                    color = accent, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title, color = Color(0xFFF4F6FB), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (cleared) "منجز ✓" else "$subtitle • أسئلة بلا تكرار • 3 قلوب",
-                    color = Color(0xFFB0BEC5), fontSize = 10.sp, fontWeight = FontWeight.Medium
-                )
-            }
-        }
-    }
+    val accent = Color(tint)
+    GameCard(
+        badge = if (cleared) "✓" else if (unlocked) "$level" else "🔒",
+        title = title,
+        desc = if (cleared) "منجز ✓" else "$subtitle • 3 قلوب",
+        gradient = listOf(accent.copy(alpha = 0.80f), accent.copy(alpha = 0.40f)),
+        locked = !unlocked,
+        trailing = if (cleared) "✓" else null,
+        compact = true,
+        onClick = if (unlocked) onClick else null
+    )
 }
