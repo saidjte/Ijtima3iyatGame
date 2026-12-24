@@ -31,7 +31,7 @@ import ma.edu.ijtima3iyat.game.audio.SoundManager
 /**
  * البطاقة الموحّدة لكل بطاقات الاختيار في اللعبة — نفس نمط بطاقات أنماط اللعب:
  * Card بزوايا 18dp والتدرّج داخلها (لا انزياح لوني) • دائرة رمز 52dp بخلفية بيضاء شفافة
- * • عنوان Tajawal + وصف سطران ellipsis • شرائط chips كبسولات 50% • دائرة خاتمة ▶/🔒/✓
+ * • عنوان Tajawal + وصف سطران ellipsis • شرائط chips كبسولات 50% • دائرة دلالة 🔒/✓
  * • ارتفاع ديناميكي (Intrinsic) فلا قصّ للنص مهما طال.
  *
  * [badge] تُغني دائرة الرمز برقم/علامة (رقم المرحلة/الدرس) داخل نفس البنية.
@@ -145,22 +145,21 @@ fun GameCard(
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                // دائرة الخاتمة: سهم للمتاح، قفل للمقفل، ✓ للمنجز
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .fillMaxHeight()
-                        .background(Color.Black.copy(alpha = 0.22f), CircleShape)
-                ) {
-                    Text(
-                        when {
-                            locked -> "🔒"
-                            trailing == "✓" -> "✓"
-                            else -> "▶"
-                        },
-                        color = Color.White, fontSize = if (locked) 15.sp else 14.sp
-                    )
+                // v2.7: دائرة الخاتمة للدلالة فقط (🔒 مقفل / ✓ منجز) — أُزيل سهم ▶
+                // الافتراضي الذي كان يظهر على كل بطاقة متاحة بطلب المستخدم
+                if (locked || trailing == "✓") {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .fillMaxHeight()
+                            .background(Color.Black.copy(alpha = 0.22f), CircleShape)
+                    ) {
+                        Text(
+                            if (locked) "🔒" else "✓",
+                            color = Color.White, fontSize = 15.sp
+                        )
+                    }
                 }
             }
             // شريط التقدم + عدّاد الإنجاز (إن طُلب)
